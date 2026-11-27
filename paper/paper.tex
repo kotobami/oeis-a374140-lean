@@ -1,0 +1,631 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumerate}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\DeclareMathOperator{\perm}{perm}
+\DeclareMathOperator{\per}{per}
+\DeclareMathOperator{\capy}{cap}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\diag}{diag}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\id}{\mathrm{id}}
+
+\title[Asymptotic Resolution of the OEIS A374140 Permanent Conjecture]{Asymptotic Resolution of the Symmetric Toeplitz Permanent Minimization Conjecture (OEIS A374140)}
+
+\author[G. Saeki (Kotobami)]{Gen Saeki (Kotobami)}
+\email{saekigen.private@gmail.com}
+\email{kotobami.jumon@gmail.com}
+\date{November 27, 2026}
+
+\setlength{\emergencystretch}{2em}
+\begin{document}
+
+\begin{abstract}
+For $n \ge 1$ and a permutation $\pi \in S_{n-1}$, let $T(\pi)$ be the $n \times n$ symmetric Toeplitz matrix with diagonal entries $1$ and off-diagonal entries $T(\pi)_{i,j} = \pi(|i-j|)$ ($i \neq j$). The OEIS~A374140 conjecture asserts that $\perm(T(\pi))$ is minimized at the identity permutation $\pi = \id$ for every $n \ge 1$.
+
+We resolve this conjecture for all sufficiently large $n$: there exists an effectively computable threshold $N_0$ such that $\perm(T(\pi)) > \perm(T(\id))$ for all $n \ge N_0$ and all $\pi \in S_{n-1} \setminus \{\id\}$. Our proof combines four ingredients of independent interest:
+\begin{enumerate}
+\item an all-$n$ \emph{quantitative capacity minimization theorem} via the discrete Hardy--Littlewood rearrangement inequality, Karamata summation by parts, and a discrete bathtub bound, showing that Gurvits' capacity satisfies $\log(\capy(T(\pi))/\capy(T(\id))) \ge \frac{1}{2(n-1)^2}\Delta(\pi)$ with $\Delta(\pi) = \frac{1}{2}\sum_{d=1}^{n-1}(\pi(d)-d)^2$;
+\item an all-$n$ \emph{Wick--AM--GM permanent upper bound} $\perm(P) \le \frac{n!}{n^n}\det(I - |K|)^{-1}$ for symmetric doubly stochastic matrices $P = \frac{1}{n}J + K$, which combined with the Egorychev--Falikman theorem eliminates all permutations with $\Delta(\pi) > 16 n^2$ ($n \ge 24$);
+\item a \emph{Dobrushin--Birkhoff switching contraction} for permanent cofactors and their directional derivatives along the Sinkhorn-scaled segment $P(t) = (1-t)P(\id) + tP(\pi)$, establishing exact second-order convexity $\frac{d^2}{dt^2}\log\perm(P(t)) = \|P(\pi)-P(\id)\|_F^2 + O(\Delta(\pi)/n^3)$;
+\item exact Laplace orthogonality of first-order Sinkhorn adjustments and unimodality of the Sinkhorn scaling vector of $T(\id)$.
+\end{enumerate}
+We also apply the all-$n$ capacity stability inequality to certify the conjecture exhaustively up to $n = 13$ ($12! = 479{,}001{,}600$ permutations), and document sharp algebraic obstructions explaining why naive adjacent-swap or gradient-monotonicity strategies fail already at $n = 4$.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}
+
+For an integer $n \ge 1$ and a permutation $\pi \in S_{n-1}$ of $\{1, 2, \dots, n-1\}$, define the $n \times n$ symmetric Toeplitz matrix $T(\pi)$ by
+\begin{equation}\label{eq:Tpi}
+T(\pi)_{i,j} = \begin{cases}
+1 & \text{if } i = j,\\
+\pi(|i - j|) & \text{if } i \neq j.
+\end{cases}
+\end{equation}
+Let $T_0 := T(\id)$ denote the sorted matrix ($T_{0,i,i} = 1$, $T_{0,i,j} = |i - j|$ for $i \neq j$). Its permanent $\perm(T_0)$ is recorded as OEIS sequence A374140 ($1, 2, 11, 117, 2083, 55482, 2063149, 102176977, \dots$ for $n = 1, \dots, 8$).
+
+\begin{conjecture}[OEIS A374140]\label{conj:main}
+For every $n \ge 1$ and every $\pi \in S_{n-1}$,
+\[
+\perm(T(\pi)) \ge \perm(T_0).
+\]
+\end{conjecture}
+
+A natural first attempt at Conjecture~\ref{conj:main} is to try to show an ``adjacent-swap lemma'': fixing an adjacent inversion $\pi(d) > \pi(d+1)$ never increases $\perm(T(\pi))$. As we show in Section~\ref{sec:obstructions}, however, this adjacent-swap monotonicity is \emph{false} for general nonnegative diagonal weights already at $n = 4$ due to a parity obstruction, and even for the exact weights $\{1, \dots, n-1\}$ the cofactor gradient fails to be monotone at $n = 4$, $\pi = (1, 3, 2)$.
+
+Instead, we attack Conjecture~\ref{conj:main} through its Sinkhorn factorization. For an entrywise positive matrix $A \in \R_{>0}^{n \times n}$, recall Gurvits' \emph{capacity}
+\[
+\capy(A) := \inf_{v \in \R_{>0}^n} \frac{\prod_{i=1}^n (Av)_i}{\prod_{i=1}^n v_i}.
+\]
+By Sinkhorn's scaling theorem~\cite{Sinkhorn1964}, any symmetric positive matrix $A$ admits a unique vector $d \in \R_{>0}^n$ such that $P := \diag(d)\, A\, \diag(d)$ is symmetric doubly stochastic, and one has
+\begin{equation}\label{eq:sinkhorn_factor}
+\capy(A) = \prod_{i=1}^n d_i^{-2}, \qquad \perm(A) = \capy(A) \cdot \perm(P).
+\end{equation}
+For $\pi \in S_{n-1}$, define the prefix excesses and quadratic displacement
+\begin{equation}\label{eq:F_Delta}
+F(m) := \sum_{d=1}^m (\pi(d) - d) \quad (0 \le m \le n-1), \qquad
+\Delta(\pi) := \sum_{d=1}^{n-1} (n - d)(\pi(d) - d).
+\end{equation}
+Since $\{\pi(1), \dots, \pi(m)\}$ is an $m$-element subset of $\{1, \dots, n-1\}$, we have $F(m) \ge 0$ for all $m$, $F(0) = F(n-1) = 0$, and
+\begin{equation}\label{eq:Delta_id}
+\Delta(\pi) = \sum_{m=1}^{n-2} F(m) = \sum_{d=1}^{n-1} d^2 - \sum_{d=1}^{n-1} d\,\pi(d) = \frac{1}{2} \sum_{d=1}^{n-1} (\pi(d) - d)^2.
+\end{equation}
+
+Our first two results hold unconditionally for all $n$.
+
+\begin{theorem}[All-$n$ Quantitative Capacity Minimization]\label{thm:cap}
+\leavevmode
+\begin{enumerate}[(a)]
+\item For every $n \ge 1$, all real weights $0 \le x_0 \le a_1 \le \dots \le a_{n-1}$, and all $\pi \in S_{n-1}$, the symmetric Toeplitz matrix $T_a(\pi)$ with diagonal $x_0$ and $d$-th off-diagonal $a_{\pi(d)}$ satisfies $\capy(T_a(\pi)) \ge \capy(T_a(\id))$.
+\item For the OEIS~A374140 matrix $T(\pi)$, for every $n \ge 2$ and every $\pi \in S_{n-1}$,
+\[
+\log \frac{\capy(T(\pi))}{\capy(T_0)} \ge \frac{1}{2(n-1)^2}\Delta(\pi) = \frac{1}{4(n-1)^2} \sum_{d=1}^{n-1} (\pi(d) - d)^2.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Wick--AM--GM Upper Bound and Global Regime Elimination]\label{thm:global}
+\leavevmode
+\begin{enumerate}[(a)]
+\item Let $P = \frac{1}{n} J + K$ be any real symmetric doubly stochastic $n \times n$ matrix whose eigenvalues $\lambda_1, \dots, \lambda_{n-1}$ on $\1^\perp$ satisfy $|\lambda_m| < 1$. Then
+\[
+\perm(P) \le \frac{n!}{n^n} \prod_{m=1}^{n-1} \frac{1}{1 - |\lambda_m|}.
+\]
+\item For the Sinkhorn scaling $P_0 = \diag(d_0)\, T_0\, \diag(d_0) = \frac{1}{n} J + K_0$, we have $\perm(P_0) \le e^8 \frac{n!}{n^n}$ for all $n \ge 24$.
+\item Consequently, for every $n \ge 24$ and every $\pi \in S_{n-1}$ with $\Delta(\pi) > 16 n^2$, we have strictly $\perm(T(\pi)) > \perm(T_0)$.
+\end{enumerate}
+\end{theorem}
+
+Combining Theorem~\ref{thm:global}(c) with a localized cofactor-contraction analysis on the small Euclidean ball $\Delta(\pi) \le 16 n^2$ yields our main result.
+
+\begin{theorem}[Asymptotic Resolution of OEIS A374140]\label{thm:main}
+There exists an effectively computable integer $N_0$ such that for every $n \ge N_0$ and every $\pi \in S_{n-1} \setminus \{\id\}$,
+\[
+\perm(T(\pi)) > \perm(T_0).
+\]
+More precisely, for all $n \ge N_0$ and all $\pi \in S_{n-1}$ with $1 \le \Delta(\pi) \le 16 n^2$,
+\[
+\log \frac{\perm(T(\pi))}{\perm(T_0)} \ge \left(\frac{1}{2 n^2} - O\!\left(\frac{1}{n^{8/3}}\right)\right)\Delta(\pi) > 0.
+\]
+\end{theorem}
+
+Finally, Theorem~\ref{thm:cap}(b) combined with an exact AM--GM Sinkhorn dual lower bound and 128-bit integer Ryser arithmetic allows us to certify Conjecture~\ref{conj:main} exhaustively through $n = 13$ (Section~\ref{sec:computational}), leaving only the finite range $14 \le n < N_0$.
+
+\section{Universal Sinkhorn Bounds}\label{sec:sinkhorn}
+
+Let $d(\pi) \in \R_{>0}^n$ be the unique symmetric Sinkhorn scaling vector of $T(\pi)$ satisfying $d(\pi)_i \sum_{j=1}^n T(\pi)_{i,j} d(\pi)_j = 1$ for all $i \in [n]$, and let $P(\pi) := \diag(d(\pi))\, T(\pi)\, \diag(d(\pi))$. Write $d_0 := d(\id)$, $P_0 := P(\id)$, and $r_j(\pi) := \sum_{i=1}^n T(\pi)_{i,j}$.
+
+To confirm~\eqref{eq:sinkhorn_factor} directly without calculus: for any $v \in \R_{>0}^n$, set $w_j := v_j / d(\pi)_j > 0$. By weighted AM--GM applied to each row of the doubly stochastic matrix $P(\pi)$,
+\[
+\frac{(T(\pi)v)_i}{v_i} = \frac{1}{d(\pi)_i^2}\, \frac{\sum_{j=1}^n P(\pi)_{i,j} w_j}{w_i} \ge \frac{1}{d(\pi)_i^2}\, \frac{\prod_{j=1}^n w_j^{P(\pi)_{i,j}}}{w_i}.
+\]
+Multiplying over $i = 1, \dots, n$ and using $\sum_{i=1}^n P(\pi)_{i,j} = 1$ cancels $\prod_j w_j$ against $\prod_i w_i$, yielding $\prod_i (T(\pi)v)_i / \prod_i v_i \ge \prod_i d(\pi)_i^{-2}$ with equality at $v = d(\pi)$.
+
+\begin{lemma}[Row-Sum Dominance and Discrete Bathtub Scaling Bounds]\label{lem:universal_d}
+For every $n \ge 2$ and every $\pi \in S_{n-1}$:
+\begin{enumerate}[(i)]
+\item $r_j(\pi) - r_j(\id) = F(j-1) + F(n-j) \ge 0$ for all $j \in [n]$, and $r_j(\id) \ge \frac{n^2 + 3}{4} > \frac{n^2}{4}$.
+\item $\sum_{j=1}^n d(\pi)_j \le 2$.
+\item $\frac{1}{2(n-1)} \le d(\pi)_i < \frac{8}{n}$ for all $i \in [n]$, and $P(\pi)_{i,j} < \frac{64}{n}$ for all $i, j \in [n]$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) By definition, $r_j(\pi) - r_j(\id) = \sum_{d=1}^{j-1}(\pi(d) - d) + \sum_{d=1}^{n-j}(\pi(d) - d) = F(j-1) + F(n-j) \ge 0$, and
+\[
+r_j(\id) = 1 + \frac{(j-1)j}{2} + \frac{(n-j)(n-j+1)}{2} = 1 + \frac{n^2 - 1}{4} + \left(j - \frac{n+1}{2}\right)^2 \ge \frac{n^2 + 3}{4}.
+\]
+
+(ii) Pick $i_1 \in [n]$ attaining $M := \max_j d(\pi)_j = d(\pi)_{i_1}$, and set $S := \sum_{j=1}^n d(\pi)_j$. In row $i_1$ of $T(\pi)$, the diagonal entry equals $1$ and each off-diagonal integer $1, \dots, n-1$ appears at most twice, so for every integer $v \ge 0$, at most $1 + 2v$ entries of row $i_1$ satisfy $T(\pi)_{i_1, j} \le v$. Consequently,
+\[
+\sum_{j : T(\pi)_{i_1, j} > v} d(\pi)_j = S - \sum_{j : T(\pi)_{i_1, j} \le v} d(\pi)_j \ge S - (1 + 2v) M \qquad (v \ge 1),
+\]
+while for $v = 0$ the sum equals $S$ since $T(\pi)_{i_1, j} \ge 1$. Because every $T(\pi)_{i_1, j}$ is a positive integer, $T(\pi)_{i_1, j} \ge \sum_{v=0}^{K} \1_{\{T(\pi)_{i_1, j} > v\}}$ for every integer $K \ge 0$; multiplying by $d(\pi)_j$ and summing over $j$ gives
+\[
+\frac{1}{M} = \sum_{j=1}^n T(\pi)_{i_1, j} d(\pi)_j \ge S + \sum_{v=1}^{K} \bigl(S - (1 + 2v) M\bigr) = (K + 1) S - K(K + 2) M.
+\]
+Choosing $K := \lfloor S / (2M) \rfloor \ge 0$ ensures $2KM \le S < 2(K + 1) M$, whence
+\[
+4M\bigl((K + 1) S - K(K + 2) M\bigr) - S^2 = (S - 2KM)\bigl(2(K + 2)M - S\bigr) \ge 0.
+\]
+Thus $\frac{1}{M} \ge \frac{S^2}{4M}$, which yields $S \le 2$.
+
+(iii) Let $d_{\min} := \min_i d(\pi)_i = d(\pi)_{i_0}$. Since $T(\pi)_{i_0, j} \le n - 1$, we have $1/d_{\min} \le (n - 1) S \le 2(n - 1)$, so $d_{\min} \ge \frac{1}{2(n-1)}$. Then for every $i \in [n]$, part~(i) implies
+\[
+\frac{1}{d(\pi)_i} = \sum_{j=1}^n T(\pi)_{i,j} d(\pi)_j \ge d_{\min}\, r_i(\pi) > \frac{1}{2(n-1)} \cdot \frac{n^2}{4} > \frac{n}{8},
+\]
+so $d(\pi)_i < \frac{8}{n}$. Finally, $P(\pi)_{i,j} = d(\pi)_i d(\pi)_j T(\pi)_{i,j} < \frac{64}{n^2}(n - 1) < \frac{64}{n}$.
+\end{proof}
+
+\begin{lemma}[Unimodality, Smoothness, and Dobrushin Contraction of $P_0$]\label{lem:P0_props}
+For every $n \ge 4$:
+\begin{enumerate}[(i)]
+\item $d_0$ is symmetric ($d_{0,i} = d_{0, n+1-i}$) and strictly unimodal ($d_{0,1} < d_{0,2} < \dots < d_{0,\lceil n/2 \rceil}$).
+\item $|d_{0,i+1} - d_{0,i}| < \frac{128}{n^2}$ for all $1 \le i \le n - 1$.
+\item The Dobrushin ergodicity coefficient of $P_0$ satisfies
+\[
+\theta(P_0) := \max_{1 \le j, k \le n} \frac{1}{2} \sum_{r=1}^n |P_{0,r,j} - P_{0,r,k}| \le \frac{125}{128}.
+\]
+\item Every row (and column) of $P_0$ has at least $\frac{3}{4} n - 1$ entries $\ge \frac{1}{32 n}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Centrosymmetry of $T_0$ and uniqueness of Sinkhorn scaling give $d_{0,i} = d_{0,n+1-i}$. Observe that $T_{0,i,j} - T_{0,i+1,j}$ equals $-1$ for $j < i$, $0$ for $j \in \{i, i+1\}$ (since $T_{0,i,i} = T_{0,i+1,i} = T_{0,i,i+1} = T_{0,i+1,i+1} = 1$), and $+1$ for $j > i + 1$. Thus for $1 \le i \le \lfloor(n-1)/2\rfloor$,
+\[
+\frac{1}{d_{0,i}} - \frac{1}{d_{0,i+1}} = \sum_{j=i+2}^n d_{0,j} - \sum_{j=1}^{i-1} d_{0,j} = \sum_{j=i+2}^{n+1-i} d_{0,j} > 0,
+\]
+where symmetry $d_{0,j} = d_{0,n+1-j}$ cancels $1 \le j \le i-1$ against $n+2-i \le j \le n$.
+
+(ii) From the same identity and Lemma~\ref{lem:universal_d}(ii)--(iii), $|\frac{1}{d_{0,i}} - \frac{1}{d_{0,i+1}}| \le \sum_{j=1}^n d_{0,j} \le 2$, so $|d_{0,i+1} - d_{0,i}| \le d_{\max}^2 \cdot 2 < \frac{128}{n^2}$.
+
+(iii) For any two probability distributions $p, q$, $\frac{1}{2}\sum_r |p_r - q_r| = 1 - \sum_r \min(p_r, q_r)$. For any $1 \le j \le k \le n$, set $m := \lfloor (j+k)/2 \rfloor$. Since $\sum_{r=1}^L |r - x| \ge \frac{L^2 - 1}{4}$ for every $x \in \Z$ and $L \ge 1$,
+\[
+\sum_{r=1}^n \min(|r - j|, |r - k|) = \sum_{r=1}^m |r - j| + \sum_{r=m+1}^n |r - k| \ge \frac{m^2 - 1}{4} + \frac{(n - m)^2 - 1}{4} \ge \frac{n^2 - 4}{8}.
+\]
+Because $T_{0,r,j} \ge |r - j|$ and $d_{0,i} \ge \frac{1}{2(n-1)} > \frac{1}{2n}$,
+\[
+\sum_{r=1}^n \min(P_{0,r,j}, P_{0,r,k}) \ge \frac{1}{4 n^2} \cdot \frac{n^2 - 4}{8} = \frac{1}{32}\left(1 - \frac{4}{n^2}\right) \ge \frac{3}{128} \qquad (n \ge 4),
+\]
+giving $\theta(P_0) \le 1 - \frac{3}{128} = \frac{125}{128}$.
+
+(iv) For any $i \in [n]$, at most $2\lfloor n/8 \rfloor + 1 \le \frac{n}{4} + 1$ indices $j \in [n]$ satisfy $|i - j| < n/8$. For all remaining $j$, $P_{0,i,j} \ge \frac{1}{4n^2} \cdot \frac{n}{8} = \frac{1}{32 n}$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:cap}: Quantitative Capacity Minimization}\label{sec:cap}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cap}]
+(a) Fix weights $0 \le x_0 \le a_1 \le \dots \le a_{n-1}$, set $M := a_{n-1}$, and define $K(\pi) := M J - T_a(\pi) \ge 0$. Define $g_\pi : \Z \to \R_{\ge 0}$ by $g_\pi(0) = M - x_0$, $g_\pi(\pm d) = M - a_{\pi(d)}$ ($1 \le d \le n-1$), and $g_\pi(d) = 0$ ($|d| \ge n$).
+
+Order $\Z$ by the \emph{spiral order} $0 \prec 1 \prec -1 \prec 2 \prec -2 \prec \dots$, and for any finitely supported $f : \Z \to \R_{\ge 0}$, let $f^*$ be its rearrangement in non-increasing order along this ordering. Because $M - x_0 \ge M - a_1 \ge \dots \ge M - a_{n-1} = 0$, we have $(g_\pi)^* = g_{\id}$.
+
+Let $I_n \subset \Z$ be the set of the first $n$ integers in spiral order. Notice that $I_n$ is a contiguous interval of length $n$ ($\{-m, \dots, m\}$ if $n = 2m+1$; $\{-(m-1), \dots, m\}$ if $n = 2m$), so shifting $\{1, \dots, n\}$ onto $I_n$ preserves all differences $i - j$. Identifying any $v \in \R_{\ge 0}^n$ and any indicator $\1_A$ ($A \subseteq [n]$, $|A| = k$) with functions supported on $I_n$, the discrete Hardy--Littlewood rearrangement inequality~\cite[Theorem~371]{HLP1952} gives
+\[
+\sum_{i \in A} (K(\pi) v)_i = \sum_{i, j \in I_n} \1_A(i)\, v(j)\, g_\pi(i - j) \le \sum_{i, j \in I_n} \1_{A^*}(i)\, v^*(j)\, g_{\id}(i - j) = \sum_{i \in A^*} (K(\id) v^*)_i,
+\]
+where $A^* \subseteq I_n$ has size $k$ and $v^*$ is a permutation of $v$. Subtracting from $Mk\sum_{j=1}^n v_j = Mk\sum_{j=1}^n v^*_j$ yields $\sum_{i \in A^*} (T_a(\id) v^*)_i \le \sum_{i \in A} (T_a(\pi) v)_i$. Setting $y := T_a(\pi) v$, $y^* := T_a(\id) v^*$, and choosing $A$ to index the $k$ smallest entries of $y$, we obtain weak supermajorization:
+\begin{equation}\label{eq:supermaj}
+\sum_{i=1}^k y^*_{(i)} \le \sum_{i=1}^k y_{(i)} \qquad (1 \le k \le n),
+\end{equation}
+where $u_{(1)} \le \dots \le u_{(n)}$ denotes ascending order.
+
+Assume first that $T_a(\pi) > 0$ (the boundary case follows by continuity), and take $v = d(\pi)$, so $y_i = 1/d(\pi)_i > 0$. Since $\prod_{i=1}^n d^*_i = \prod_{i=1}^n d(\pi)_i$,
+\[
+\log \frac{\capy(T_a(\pi))}{\capy(T_a(\id))} \ge \sum_{i=1}^n \bigl(\log y_{(i)} - \log y^*_{(i)}\bigr).
+\]
+By concavity of $\log$ ($\log b - \log a \ge \frac{b-a}{b}$ for $a, b > 0$) and summation by parts with $S_k := \sum_{i=1}^k (y_{(i)} - y^*_{(i)}) \ge 0$ ($S_0 = 0$),
+\begin{equation}\label{eq:karamata}
+\sum_{i=1}^n \bigl(\log y_{(i)} - \log y^*_{(i)}\bigr) \ge \sum_{i=1}^n \frac{y_{(i)} - y^*_{(i)}}{y_{(i)}} = \sum_{k=1}^{n-1} \left(\frac{1}{y_{(k)}} - \frac{1}{y_{(k+1)}}\right) S_k + \frac{S_n}{y_{(n)}} \ge \frac{S_n}{y_{(n)}} \ge 0,
+\end{equation}
+which proves part~(a).
+
+(b) For the A374140 weights, $y_{(n)} = 1/d_{\min}(\pi)$ and
+\[
+S_n = \sum_{j=1}^n r_j(\pi) d(\pi)_j - \sum_{j=1}^n r_j(\id) d^*_j = \sum_{j=1}^n \bigl(r_j(\pi) - r_j(\id)\bigr) d(\pi)_j + \sum_{j=1}^n r_j(\id)\bigl(d(\pi)_j - d^*_j\bigr).
+\]
+Since $r_j(\id) = 1 + \frac{n^2-1}{4} + (j - \frac{n+1}{2})^2$ is non-decreasing along the spiral order on $I_n$ (for both even and odd $n$) whereas $d^*$ is non-increasing along the same order, the two-sequence rearrangement inequality yields $\sum_{j=1}^n r_j(\id)(d(\pi)_j - d^*_j) \ge 0$. By Lemma~\ref{lem:universal_d}(i) and~\eqref{eq:Delta_id}, $r_j(\pi) - r_j(\id) \ge 0$ for all $j$ and $\sum_{j=1}^n (r_j(\pi) - r_j(\id)) = 2\Delta(\pi)$. Thus $S_n \ge 2 d_{\min}(\pi) \Delta(\pi)$, and substituting into~\eqref{eq:karamata} together with Lemma~\ref{lem:universal_d}(iii) gives
+\[
+\log \frac{\capy(T(\pi))}{\capy(T_0)} \ge 2 d_{\min}(\pi)^2 \Delta(\pi) \ge \frac{1}{2(n-1)^2}\Delta(\pi). \qedhere
+\]
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:global}: Wick--AM--GM Bound and Regime 1}\label{sec:global}
+
+\begin{proof}[Proof of Theorem~\ref{thm:global}]
+(a) Write the spectral decomposition $K = \sum_{m=1}^{n-1} \lambda_m u_m u_m^T$ with orthonormal eigenvectors $u_1, \dots, u_{n-1} \perp \1$. Let $z_0, z_1, \dots, z_{n-1} \stackrel{\text{i.i.d.}}{\sim} \mathcal{CN}(0, 1)$ be standard circularly symmetric complex Gaussians ($\E[z_m] = \E[z_m^2] = 0$, $\E[|z_m|^2] = 1$, so $E_m := |z_m|^2 \sim \mathrm{Exp}(1)$). Define
+\[
+a_i := \sum_{m=1}^{n-1} \sqrt{|\lambda_m|}\, u_{m,i} z_m, \qquad b_i := \sum_{m=1}^{n-1} \sgn(\lambda_m)\sqrt{|\lambda_m|}\, u_{m,i} \overline{z_m},
+\]
+and set $X_i := \frac{z_0}{\sqrt{n}} + a_i$, $Y_i := \frac{\overline{z_0}}{\sqrt{n}} + b_i$. Then $\E[X_i X_j] = \E[Y_i Y_j] = 0$ and $\E[X_i Y_j] = \frac{1}{n} + \sum_{m=1}^{n-1} \lambda_m u_{m,i} u_{m,j} = P_{i,j}$. By complex Wick's theorem,
+\[
+\perm(P) = \E\!\left[\prod_{i=1}^n X_i Y_i\right].
+\]
+Expanding in powers of $z_0$ and $\overline{z_0}$ and integrating out $z_0$ using $\E[z_0^{n-r}\overline{z_0}^{n-s}] = \delta_{r,s}(n-r)!$, we obtain
+\[
+\perm(P) = \sum_{r=0}^n \frac{(n-r)!}{n^{n-r}}\, \E\bigl[e_r(a)\, e_r(b)\bigr].
+\]
+Because $(z_1, \dots, z_{n-1})$ has the same joint distribution as $(\sgn(\lambda_1)\overline{z_1}, \dots, \sgn(\lambda_{n-1})\overline{z_{n-1}})$, the random vector $b$ has the same law as $a$. Applying Cauchy--Schwarz termwise and re-inserting $z_0$:
+\[
+\perm(P) \le \sum_{r=0}^n \frac{(n-r)!}{n^{n-r}}\, \E\bigl[|e_r(a)|^2\bigr] = \E\!\left[\prod_{i=1}^n \left|\frac{z_0}{\sqrt{n}} + a_i\right|^2\right].
+\]
+Since $\sum_{i=1}^n a_i = 0$ (as $u_m \perp \1$) and $\sum_{i=1}^n |a_i|^2 = \sum_{m=1}^{n-1} |\lambda_m| E_m$ (by orthonormality of $\{u_m\}$), the AM--GM inequality gives
+\[
+\prod_{i=1}^n \left|\frac{z_0}{\sqrt{n}} + a_i\right|^2 \le \left(\frac{1}{n} \sum_{i=1}^n \left|\frac{z_0}{\sqrt{n}} + a_i\right|^2\right)^n = \frac{1}{n^n}\left(E_0 + \sum_{m=1}^{n-1} |\lambda_m| E_m\right)^n.
+\]
+Expanding by the multinomial theorem and using $\E[E_m^{k_m}] = k_m!$:
+\[
+\perm(P) \le \frac{1}{n^n} \sum_{k_0 + \dots + k_{n-1} = n} n! \prod_{m=1}^{n-1} |\lambda_m|^{k_m} = \frac{n!}{n^n} \sum_{k_1 + \dots + k_{n-1} \le n} \prod_{m=1}^{n-1} |\lambda_m|^{k_m} \le \frac{n!}{n^n} \prod_{m=1}^{n-1} \frac{1}{1 - |\lambda_m|}.
+\]
+
+(b) For $P_0 = \frac{1}{n} J + K_0 = D_0 T_0 D_0$, any eigenvector $x \perp \1$ of $P_0$ with eigenvalue $\lambda$ satisfies $|\lambda|(x_j - x_k) = |(P_0 x)_j - (P_0 x)_k| \le \theta(P_0)(x_j - x_k)$ where $j = \arg\max x$, $k = \arg\min x$. Hence by Lemma~\ref{lem:P0_props}(iii), $|\lambda_m(K_0)| \le \theta(P_0) \le \frac{125}{128}$ for all $n \ge 4$.
+
+Next we bound the trace norm $\|K_0\|_{S_1} = \sum_{m=1}^{n-1} |\lambda_m(K_0)|$. Let $(A_0)_{i,j} := |i - j|$. For every $x \perp \1$,
+\[
+x^T A_0 x = 2 \sum_{k=1}^{n-1} \left(\sum_{i=1}^k x_i\right)\left(\sum_{j=k+1}^n x_j\right) = -2 \sum_{k=1}^{n-1} \left(\sum_{i=1}^k x_i\right)^2 \le 0.
+\]
+By Sylvester's law of inertia, $A_0$ and hence $Q := D_0 A_0 D_0$ each have exactly one positive eigenvalue $\mu_1 > 0$. Write $Q = \mu_1 u_1 u_1^T - Q_-$ with $\|u_1\|_2 = 1$ and $Q_- \succeq 0$. Since $P_0 = Q + D_0^2 \succeq Q$ is doubly stochastic, $\mu_1 \le \lambda_{\max}(P_0) = 1$. Setting $e := \frac{1}{\sqrt{n}}\1$ and $P_\perp := I - e e^T$,
+\[
+1 - \frac{1}{n}\sum_{i=1}^n d_{0,i}^2 = e^T(P_0 - D_0^2)e = e^T Q e = \mu_1 \langle e, u_1 \rangle^2 - e^T Q_- e \le \langle e, u_1 \rangle^2,
+\]
+so $\|P_\perp u_1\|_2^2 = 1 - \langle e, u_1 \rangle^2 \le \frac{1}{n}\sum_{i=1}^n d_{0,i}^2$. Decomposing $K_0 = P_\perp P_0 P_\perp = K_+ - K_-$ with $K_+ := \mu_1 (P_\perp u_1)(P_\perp u_1)^T + P_\perp D_0^2 P_\perp \succeq 0$ and $K_- := P_\perp Q_- P_\perp \succeq 0$, the trace-norm triangle inequality gives
+\[
+\|K_0\|_{S_1} \le \tr(K_+) + \tr(K_-) = -\tr(K_0) + 2\tr(K_+).
+\]
+Since $-\tr(K_0) = 1 - \sum_i d_{0,i}^2$ and $\tr(K_+) \le (1 + \frac{1}{n})\sum_i d_{0,i}^2$, Lemma~\ref{lem:universal_d}(ii)--(iii) yields
+\[
+\|K_0\|_{S_1} \le 1 + \left(1 + \frac{2}{n}\right)\sum_{i=1}^n d_{0,i}^2 \le 1 + \frac{3}{2}\cdot \frac{8}{n}\cdot 2 = 1 + \frac{24}{n} \qquad (n \ge 4).
+\]
+By convexity of $x \mapsto -\log(1-x)$ on $[0, \theta]$ with $\theta := \frac{125}{128}$, part~(a) implies
+\[
+\log \frac{\perm(P_0)}{n!/n^n} \le \frac{-\log(1-\theta)}{\theta} \|K_0\|_{S_1} = \frac{128}{125}\log\!\left(\frac{128}{3}\right)\left(1 + \frac{24}{n}\right).
+\]
+For $n \ge 24$, this is at most $\frac{256}{125}\log(\frac{128}{3}) < 7.69 < 8$.
+
+(c) By the Egorychev--Falikman theorem~\cite{Egorychev1981,Falikman1981}, $\perm(P(\pi)) \ge \frac{n!}{n^n}$ for every $\pi \in S_{n-1}$. Combining this with Theorem~\ref{thm:cap}(b) and part~(b), for any $n \ge 24$ and $\Delta(\pi) > 16 n^2$,
+\[
+\log \frac{\perm(T(\pi))}{\perm(T_0)} = \log \frac{\capy(T(\pi))}{\capy(T_0)} + \log \frac{\perm(P(\pi))}{\perm(P_0)} > \frac{1}{2(n-1)^2}\cdot 16 n^2 - 8 > 0. \qedhere
+\]
+\end{proof}
+
+\section{Sinkhorn Perturbation Analysis in Regime 2}\label{sec:perturbation}
+
+Throughout Sections~\ref{sec:perturbation}--\ref{sec:assembly}, set $C_1 := 16$ and assume $\pi \in S_{n-1}$ satisfies $1 \le \Delta(\pi) \le C_1 n^2$. Define
+\[
+\mathcal{E} := D_0 (T(\pi) - T_0) D_0, \qquad \varepsilon := \mathcal{E} \1, \qquad v_i := \log \frac{d(\pi)_i}{d_{0,i}}, \qquad X := P(\pi) - P_0.
+\]
+All implicit constants in $O(\cdot)$ are absolute (independent of $n$ and $\pi$).
+
+\begin{lemma}[Isoperimetric Bound on Prefix Excesses]\label{lem:isop}
+For every $\pi \in S_{n-1}$ and every $m \in \{1, \dots, n-2\}$, $F(m) \le 2.5\,\Delta(\pi)^{2/3}$.
+\end{lemma}
+
+\begin{proof}
+Let $k$ be the number of indices $d \le m$ with $\pi(d) > m$. Let $y_1 < \dots < y_k$ be these images ($> m$) and $x_1 < \dots < x_k$ be the elements of $\{1, \dots, m\}$ whose preimages lie in $\{m+1, \dots, n-1\}$. Then $F(m) = \sum_{r=1}^k (y_r - m) + \sum_{r=1}^k (m - x_r)$. Writing $y_r = \pi(d_r)$ ($d_r \le m$) and $x_r = \pi(e_r)$ ($e_r > m$), we have $\pi(d_r) - d_r \ge y_r - m \ge r$ and $e_r - \pi(e_r) \ge m + 1 - x_r \ge k + 1 - r$. Since $\{d \le m\}$ and $\{e > m\}$ are disjoint,
+\[
+2\Delta(\pi) \ge \sum_{r=1}^k (y_r - m)^2 + \sum_{r=1}^k (m + 1 - x_r)^2 \ge 2 \sum_{r=1}^k r^2 \ge \frac{2k^3}{3} \implies k \le (3\Delta(\pi))^{1/3}.
+\]
+Applying Cauchy--Schwarz over the $2k$ summands (using $m - x_r < m + 1 - x_r$) gives $F(m) \le \sqrt{2k}\sqrt{2\Delta(\pi)} \le 2\cdot 3^{1/6}\Delta(\pi)^{2/3} < 2.5\,\Delta(\pi)^{2/3}$.
+\end{proof}
+
+\begin{lemma}[Sinkhorn Stability and Segment Regularity]\label{lem:sinkhorn_stab}
+For all sufficiently large $n$ and all $\pi \in S_{n-1}$ with $1 \le \Delta(\pi) \le C_1 n^2$:
+\begin{enumerate}[(i)]
+\item $\|\mathcal{E}\|_\infty = O(\frac{\sqrt{\Delta}}{n^2})$, $\max_j \|\mathcal{E}_{\cdot,j}\|_2 = O(\frac{\sqrt{\Delta}}{n^2})$, $\|\mathcal{E}\|_F = O(\frac{\sqrt{\Delta}}{n^{3/2}})$, and $\max_j \sum_i |\mathcal{E}_{i,j}| = O(n^{-1/2})$.
+\item $\|\varepsilon\|_\infty = O(\frac{\Delta^{2/3}}{n^2}) = O(n^{-2/3})$ and $\|\varepsilon\|_2 = O(\frac{\Delta^{5/6}}{n^2})$.
+\item $\|v\|_\infty = O(\frac{\Delta^{2/3}}{n^2}) = O(n^{-2/3})$ and $\|v\|_2 = O(\frac{\Delta^{5/6}}{n^2})$.
+\item $\|X\|_\infty = O(\frac{\sqrt{\Delta}}{n^2})$, $\max_j \|X_{\cdot,j}\|_2 = O(\frac{\sqrt{\Delta}}{n^2})$, $\|X\|_F = O(\frac{\sqrt{\Delta}}{n^{3/2}})$, and $\max_j \sum_i |X_{i,j}| = O(n^{-1/2})$.
+\item For every $t \in [0, 1]$, the symmetric doubly stochastic matrix $P(t) := (1-t)P_0 + tP(\pi) = P_0 + t X$ satisfies:
+\begin{itemize}
+\item[\textup{(H1)}] $P(t)_{i,j} \le \frac{64}{n}$ for all $i, j \in [n]$;
+\item[\textup{(H2)}] $\theta(P(t)) \le \frac{253}{256}$;
+\item[\textup{(H3)}] every row and column of $P(t)$ has at least $0.70 n$ entries $\ge \frac{1}{64 n}$.
+\end{itemize}
+\item $\log \frac{\capy(T(\pi))}{\capy(T_0)} \ge \sum_{i,j=1}^n \mathcal{E}_{i,j} - O\!\left(\frac{\Delta(\pi)^{5/3}}{n^4}\right) \ge \sum_{i,j=1}^n \mathcal{E}_{i,j} - O\!\left(\frac{\Delta(\pi)}{n^{8/3}}\right)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Follows immediately from $|\pi(d) - d| \le \sqrt{2\Delta}$, $d_{0,i} < 8/n$, and Cauchy--Schwarz, since each column $j$ visits each distance $d$ at most twice.
+
+(ii) Writing $\varepsilon_i = d_{0,i}\bigl(\sum_{d=1}^{n-i} d_{0,i+d}(\pi(d)-d) + \sum_{d=1}^{i-1} d_{0,i-d}(\pi(d)-d)\bigr)$ and applying Abel summation together with Lemma~\ref{lem:P0_props}(ii) ($|d_{0,j} - d_{0,j+1}| < 128/n^2$):
+\[
+|\varepsilon_i| \le d_{\max}^2 \bigl(F(n-i) + F(i-1)\bigr) + O\!\left(\frac{\Delta}{n^3}\right).
+\]
+Lemma~\ref{lem:isop} and $\Delta \le C_1 n^2$ yield $\|\varepsilon\|_\infty = O(\Delta^{2/3}/n^2)$. Squaring and summing over $i \in [n]$ gives
+\[
+\|\varepsilon\|_2^2 \le O\!\left(\frac{1}{n^4}\sum_{m=1}^{n-2} F(m)^2 + \frac{\Delta^2}{n^5}\right) \le O\!\left(\frac{\max_m F(m)\cdot \Delta}{n^4} + \frac{\Delta^2}{n^5}\right) = O\!\left(\frac{\Delta^{5/3}}{n^4}\right).
+\]
+
+(iii) Set $r_i := e^{v_i} = d(\pi)_i/d_{0,i}$, $\tilde{P} := P_0 + \mathcal{E} > 0$, $s_i := (\tilde{P}\1)_i = 1 + \varepsilon_i$, $\eta := \|\varepsilon\|_\infty = O(n^{-2/3})$, and $\Lambda_r := r_{\max}/r_{\min}$ (attained at $i_1, i_0$). From $1/r_i = \sum_j \tilde{P}_{i,j} r_j$ we have $r_{\max} r_{\min} \in [\frac{1}{1+\eta}, \frac{1}{1-\eta}]$. The row-stochastic matrix $\hat{P}_{i,j} := \tilde{P}_{i,j}/s_i$ satisfies $\theta(\hat{P}) \le \theta(P_0) + O(n^{-1/2}) \le \frac{253}{256}$ for $n$ large. Writing $\hat{P}_{i_0,\cdot} = (1-\vartheta) u + \vartheta a$ and $\hat{P}_{i_1,\cdot} = (1-\vartheta) u + \vartheta b$ with $\vartheta := d_{\mathrm{TV}}(\hat{P}_{i_0,\cdot}, \hat{P}_{i_1,\cdot}) \le \theta(\hat{P})$ and probability distributions $u, a, b$, monotonicity of $x \mapsto \frac{(1-\vartheta)x + \vartheta r_{\max}}{(1-\vartheta)x + \vartheta r_{\min}}$ on $[r_{\min}, r_{\max}]$ yields
+\[
+\Lambda_r = \frac{s_{i_0}}{s_{i_1}}\cdot \frac{\langle \hat{P}_{i_0,\cdot}, r \rangle}{\langle \hat{P}_{i_1,\cdot}, r \rangle} \le \frac{1+\eta}{1-\eta}\Bigl(1 + \theta(\hat{P})(\Lambda_r - 1)\Bigr).
+\]
+For $n$ large enough that $\frac{1+\eta}{1-\eta}\cdot\frac{253}{256} \le \frac{509}{512}$, we obtain $\Lambda_r - 1 = O(\eta)$ and hence $\|v\|_\infty = O(\eta) = O(\Delta^{2/3}/n^2)$.
+
+For $\|v\|_2$, expand $e^{v_i + v_j} = 1 + (v_i + v_j) + \rho_{i,j}$ (with $|\rho_{i,j}| \le (v_i + v_j)^2 \le 2\|v\|_\infty(|v_i| + |v_j|)$ for $\|v\|_\infty \le 1/2$) in $1 = \sum_{j=1}^n e^{v_i + v_j}(P_0 + \mathcal{E})_{i,j}$:
+\[
+\bigl((I + P_0)v\bigr)_i = -\varepsilon_i - v_i\varepsilon_i - (\mathcal{E} v)_i - \sum_{j=1}^n \rho_{i,j}(P_0 + \mathcal{E})_{i,j}.
+\]
+Since all eigenvalues of $P_0$ lie in $[-\frac{125}{128}, 1]$, $\|(I + P_0)v\|_2 \ge \frac{3}{128}\|v\|_2$. On the right-hand side, $\|\mathcal{E} v\|_2 \le \|\mathcal{E}\|_F \|v\|_2 = O(n^{-1/2})\|v\|_2$ and $\|\sum_j \rho_{i,j}(P_0 + \mathcal{E})_{i,j}\|_2 = O(\|v\|_\infty)\|v\|_2 = O(n^{-2/3})\|v\|_2$. Absorbing these $o(1)\|v\|_2$ terms into the left-hand side gives $\|v\|_2 = O(\|\varepsilon\|_2) = O(\Delta^{5/6}/n^2)$.
+
+(iv) Follows from $X_{i,j} = e^{v_i + v_j}(P_0 + \mathcal{E})_{i,j} - P_{0,i,j} = \mathcal{E}_{i,j} + O(\|v\|_\infty/n + \|v\|_\infty|\mathcal{E}_{i,j}|)$ and $\Delta \le C_1 n^2$.
+
+(v) (H1) holds by Lemma~\ref{lem:universal_d}(iii) and convexity; (H2) holds by convexity of $\theta$ since $\theta(P(\pi)) \le \theta(P_0) + \max_j \sum_i |X_{i,j}| \le \frac{125}{128} + O(n^{-1/2}) \le \frac{253}{256}$. For (H3), each row of $P_0$ has at least $\frac{3}{4}n - 1$ entries $\ge \frac{1}{32 n}$ (Lemma~\ref{lem:P0_props}(iv)), while $\sum_j |X_{i,j}| = O(n^{-1/2})$ implies at most $O(\sqrt{n})$ entries satisfy $|X_{i,j}| > \frac{1}{64 n}$.
+
+(vi) Substituting $e^{v_i + v_j} \le 1 + (v_i + v_j) + 2(v_i^2 + v_j^2)$ into $n = \sum_{i,j} e^{v_i + v_j}(P_0 + \mathcal{E})_{i,j}$ gives
+\[
+n \le n + \sum_{i,j} \mathcal{E}_{i,j} + 2\sum_{i=1}^n v_i + 2\sum_{i=1}^n v_i \varepsilon_i + 4\sum_{i=1}^n v_i^2(1 + \varepsilon_i).
+\]
+Since $\log(\capy(T(\pi))/\capy(T_0)) = -2\sum_{i=1}^n v_i$, rearranging and applying parts~(ii)--(iii) completes the proof.
+\end{proof}
+
+\section{Dobrushin--Birkhoff Contraction for Permanent Cofactors}\label{sec:contraction}
+
+For any positive $m \times m$ matrix $Q$, let $Q^{(i,j)}$ denote the $(m-1)\times(m-1)$ submatrix obtained by deleting row $i$ and column $j$, and define the normalized cofactor matrix
+\[
+M(Q)_{i,j} := \frac{\perm(Q^{(i,j)})}{\perm(Q)}.
+\]
+By Laplace expansion along row $i$ or column $j$, $\sum_j Q_{i,j} M(Q)_{i,j} = 1$ and $\sum_i Q_{i,j} M(Q)_{i,j} = 1$.
+
+\begin{lemma}[Exact Switching Identity]\label{lem:switch}
+For any positive matrix $Q$, any row $i$, and any two distinct columns $j, k$,
+\[
+\frac{M(Q)_{i,k}}{M(Q)_{i,j}} = \frac{\sum_{r \neq i} Q_{r,j}\, m_r}{\sum_{r \neq i} Q_{r,k}\, m_r}, \qquad \text{where } m_r := M(Q^{(i,j)})_{r,k} = \frac{\perm(Q^{(i,r;\, j,k)})}{\perm(Q^{(i,j)})}.
+\]
+\end{lemma}
+
+\begin{proof}
+Expanding $\perm(Q^{(i,k)})$ along column $j$ gives $\sum_{r \neq i} Q_{r,j}\perm(Q^{(i,r;\,j,k)})$, and expanding $\perm(Q^{(i,j)})$ along column $k$ gives $\sum_{r \neq i} Q_{r,k}\perm(Q^{(i,r;\,j,k)}) = \perm(Q^{(i,j)})$. Dividing both by $\perm(Q^{(i,j)})$ gives the identity (whose denominator is identically $1$).
+\end{proof}
+
+\begin{lemma}[Uniform Crude Submatrix Bounds]\label{lem:crude}
+Let $P$ be an $n \times n$ doubly stochastic matrix satisfying \textup{(H1)--(H3)} with $B = 64$, $\theta_0 = \frac{253}{256}$, $c_0 = \frac{1}{64}$. For every $I, J \subseteq [n]$ with $|I| = |J| = s \le 0.1 n$, letting $Q := P^{(I,J)}$, there exist absolute constants $0 < c_{\min} < C_{\max}$ such that $c_{\min} \le M(Q)_{i,j} \le C_{\max}$ for all $i \notin I$, $j \notin J$.
+\end{lemma}
+
+\begin{proof}
+For the upper bound, let $\sigma$ be any bijection from $([n]\setminus I)\setminus\{i\}$ to $([n]\setminus J)\setminus\{j\}$ with weight $w(\sigma) = \prod_{a \neq i} Q_{a,\sigma(a)}$. By~(H3), at least $0.70 n - s - 1 \ge 0.59 n$ rows $r \neq i$ satisfy $Q_{r,j} \ge c_0/n$ and at least $0.59 n$ columns $\ell \neq j$ satisfy $Q_{i,\ell} \ge c_0/n$; by pigeonhole, at least $0.18 n$ rows $r \neq i$ satisfy both $Q_{r,j} \ge c_0/n$ and $Q_{i,\sigma(r)} \ge c_0/n$. Swapping $(i,j)$ and $(r,\sigma(r))$ produces a bijection $\tau$ of $Q$ (injectively in $(\sigma, r)$, since $r = \tau^{-1}(j)$) with weight $w_Q(\tau) \ge \frac{c_0^2}{Bn} w(\sigma)$. Summing gives $\perm(Q) \ge 0.18 n \cdot \frac{c_0^2}{Bn}\perm(Q^{(i,j)})$, so $M(Q)_{i,j} \le \frac{B}{0.18 c_0^2} =: C_{\max}$.
+
+For the lower bound, given any bijection $\tau$ of $Q$: if $\tau(i) = j$, deleting $(i,j)$ yields a bijection $\sigma$ of $Q^{(i,j)}$ (injectively) with $w(\sigma) \ge \frac{n}{B} w_Q(\tau)$. If $\tau(i) = k' \neq j$, let $r' = \tau^{-1}(j) \neq i$; by~(H3) and pigeonhole, at least $0.18 n$ rows $r \notin \{i, r'\}$ satisfy both $Q_{r',\tau(r)} \ge c_0/n$ and $Q_{r,k'} \ge c_0/n$. Setting $\sigma(r') = \tau(r)$, $\sigma(r) = k'$, and $\sigma(a) = \tau(a)$ otherwise defines a bijection of $Q^{(i,j)}$ with $w(\sigma) \ge \frac{c_0^2 n}{B^3} w_Q(\tau)$, and each $\sigma$ is hit at most $n^2$ times (choosing $(r', r)$ determines $\tau$). Summing gives $n^2 \perm(Q^{(i,j)}) \ge 0.18 n \cdot \frac{c_0^2 n}{B^3}\perm(Q)$, so $M(Q)_{i,j} \ge \frac{0.18 c_0^2}{B^3} =: c_{\min}$.
+\end{proof}
+
+\begin{lemma}[Dobrushin--Birkhoff Cofactor Contraction]\label{lem:cof_bound}
+Under \textup{(H1)--(H3)}, for $n$ sufficiently large and $T' := \lceil 1000 \log n \rceil$, there exists an absolute constant $C_{\mathrm{cof}}$ such that for all $0 \le s \le T' + 1$ and all $|I| = |J| = s$ ($Q := P^{(I,J)}$),
+\[
+\max\left\{\max_{i,j,k} \frac{M(Q)_{i,j}}{M(Q)_{i,k}},\; \max_{i,r,j} \frac{M(Q)_{i,j}}{M(Q)_{r,j}}\right\} - 1 \le \frac{C_{\mathrm{cof}}(s + 1)}{n}.
+\]
+In particular, $|M(P)_{i,j} - 1| \le \frac{C_{\mathrm{cof}}}{n}$ for all $i, j \in [n]$.
+\end{lemma}
+
+\begin{proof}
+Let $\Lambda_s \ge 1$ be the maximum ratio above over all $|I| = |J| = s$, and set $T_3 := 2 T'$. For $0 \le s \le T_3$, $Q = P^{(I,J)}$, and distinct $j, k$, let $s_j := \sum_{r \notin I \cup \{i\}} P_{r,j} \in [1 - \frac{B(s+1)}{n}, 1]$, $p_r := P_{r,j}/s_j$, $q_r := P_{r,k}/s_k$. For $n$ large enough that $\frac{B(T_3+1)}{n} \le \frac{1}{500}$, we have $\frac{s_j}{s_k} \le 1 + \frac{2B(s+1)}{n}$, $d_{\mathrm{TV}}(p,q) \le \frac{\theta_0 + B(s+1)/(2n)}{1 - B(s+1)/n} < 0.992$, and $\frac{s_j}{s_k} d_{\mathrm{TV}}(p,q) < 0.995 =: \theta'$. By Lemma~\ref{lem:switch} and Birkhoff's projective contraction (using $\max_r m_r / \min_r m_r \le \Lambda_{s+1}$),
+\[
+\frac{M(Q)_{i,k}}{M(Q)_{i,j}} = \frac{s_j}{s_k}\cdot \frac{\langle p, m \rangle}{\langle q, m \rangle} \le \frac{s_j}{s_k}\bigl(1 + d_{\mathrm{TV}}(p,q)(\Lambda_{s+1} - 1)\bigr) \le 1 + \frac{2B(s+1)}{n} + \theta'(\Lambda_{s+1} - 1).
+\]
+Applying the same bound to $Q^T$ gives $\Lambda_s - 1 \le \frac{2B(s+1)}{n} + \theta'(\Lambda_{s+1} - 1)$. Iterating from $s \le T' + 1$ to $T_3$ and using $\Lambda_{T_3} \le C_{\max}/c_{\min}$ (Lemma~\ref{lem:crude}) together with $(\theta')^{T_3 - s} \le (0.995)^{T'-1} \ll n^{-4}$ yields $\Lambda_s - 1 \le \frac{C_{\mathrm{cof}}(s+1)}{n}$. At $s = 0$, $\sum_j P_{i,j} M(P)_{i,j} = 1$ forces $\min_j M(P)_{i,j} \le 1 \le \max_j M(P)_{i,j}$, so $|M(P)_{i,j} - 1| \le \Lambda_0 - 1 \le C_{\mathrm{cof}}/n$.
+\end{proof}
+
+\begin{lemma}[Differentiated Contraction and Second-Order Convexity]\label{lem:convex}
+Along $P(t) = P_0 + t X$ ($t \in [0, 1]$), for $n$ sufficiently large and $1 \le \Delta(\pi) \le C_1 n^2$,
+\[
+\frac{d^2}{dt^2}\log \perm(P(t)) = \|X\|_F^2 + O\!\left(\frac{\Delta(\pi)}{n^3}\right) \qquad \forall\, t \in [0, 1].
+\]
+Consequently,
+\[
+\log \frac{\perm(P(\pi))}{\perm(P_0)} \ge \langle X,\; M(P_0) - J \rangle - O\!\left(\frac{\Delta(\pi)}{n^3}\right).
+\]
+\end{lemma}
+
+\begin{proof}
+For $Q = P(t)^{(I,J)}$ ($|I| = |J| = s \le T' := \lceil 1000\log n \rceil$), let $\dot{L}(Q)_{i,j} := \frac{d}{dt}\log M(Q)_{i,j}$ and define
+\[
+\tilde{R}(Q)_{i,j} := \dot{L}(Q)_{i,j} - \left(X_{i,j} + \sum_{a \in I} X_{a,j} + \sum_{b \in J} X_{i,b}\right).
+\]
+Then $\tilde{R}(Q)_{i,k} - \tilde{R}(Q)_{i,j} = (\dot{L}(Q)_{i,k} - \dot{L}(Q)_{i,j}) - \sum_{a \in I \cup \{i\}}(X_{a,k} - X_{a,j})$, and symmetrically across rows. Differentiating the logarithm of Lemma~\ref{lem:switch} with respect to $t$:
+\[
+\dot{L}(Q)_{i,k} - \dot{L}(Q)_{i,j} = \frac{\sum_{r \notin I \cup \{i\}} X_{r,j} m_r}{\sum_{r \notin I \cup \{i\}} Q_{r,j} m_r} - \frac{\sum_{r \notin I \cup \{i\}} X_{r,k} m_r}{\sum_{r \notin I \cup \{i\}} Q_{r,k} m_r} + \sum_{r \notin I \cup \{i\}} (\tilde{p}_r - \tilde{q}_r)\, \dot{L}(Q^{(i,j)})_{r,k},
+\]
+where $\tilde{p}_r := \frac{Q_{r,j} m_r}{\sum_u Q_{u,j} m_u}$ and $\tilde{q}_r := \frac{Q_{r,k} m_r}{\sum_u Q_{u,k} m_u}$ are probability distributions.
+
+Write $m_r = \bar{m} + (m_r - \bar{m})$ with $\bar{m} := 1/s_k(Q^{(i,j)}) = 1 + O((s+1)/n)$. By Lemma~\ref{lem:cof_bound}, $|m_r - \bar{m}| = O((s+1)/n)$ and $\sum_r Q_{r,j} m_r = M(Q)_{i,k}/M(Q)_{i,j} = 1 + O((s+1)/n)$ (while $\sum_r Q_{r,k} m_r \equiv 1$). Since $\sum_{r=1}^n X_{r,j} = 0$, we have $\sum_{r \notin I \cup \{i\}} X_{r,j} = -\sum_{a \in I \cup \{i\}} X_{a,j}$, so the $O(\|X\|_\infty)$ source terms cancel identically against $\sum_{a \in I \cup \{i\}}(X_{a,k} - X_{a,j})$:
+\[
+\frac{\sum_r X_{r,j} m_r}{\sum_r Q_{r,j} m_r} - \frac{\sum_r X_{r,k} m_r}{\sum_r Q_{r,k} m_r} - \sum_{a \in I \cup \{i\}}(X_{a,k} - X_{a,j}) = O\!\left(\frac{(s+1)^2\|X\|_\infty}{n} + \frac{(s+1)\max_b\|X_{\cdot,b}\|_2}{\sqrt{n}}\right).
+\]
+In the contraction sum, substituting $\dot{L}(Q^{(i,j)})_{r,k} = \tilde{R}(Q^{(i,j)})_{r,k} + X_{r,k} + \sum_{a \in I \cup \{i\}} X_{a,k} + \sum_{b \in J \cup \{j\}} X_{r,b}$ cancels the $r$-independent term $\sum_{a \in I \cup \{i\}} X_{a,k}$ identically (as $\sum_r(\tilde{p}_r - \tilde{q}_r) = 0$), while $|\tilde{p}_r - \tilde{q}_r| \le \frac{2B}{n}$ bounds the remaining $s + 2$ columns of $X$ by $O((s+2)\max_b\|X_{\cdot,b}\|_2/\sqrt{n})$. Moreover $d_{\mathrm{TV}}(\tilde{p}, \tilde{q}) \le d_{\mathrm{TV}}(p, q) + O((s+1)/n) \le \theta' = 0.995$.
+
+Letting $\tilde{\Omega}_s$ be the maximum row/column oscillation of $\tilde{R}(Q)$ over $|I| = |J| = s$, applying the same argument to $Q^T$ and invoking Lemma~\ref{lem:sinkhorn_stab}(iv) gives
+\[
+\tilde{\Omega}_s \le C\left((s+2)\frac{\sqrt{\Delta}}{n^{5/2}} + (s+1)^2\frac{\sqrt{\Delta}}{n^3}\right) + \theta'\tilde{\Omega}_{s+1} \qquad (0 \le s \le T' - 1).
+\]
+At $s = T' = \lceil 1000\log n \rceil$, the crude bound $\dot{L}(Q)_{i,j} = \sum_{a \neq i, b \neq j} X_{a,b} M(Q^{(i,j)})_{a,b} - \sum_{a,b} X_{a,b} M(Q)_{a,b}$ and Lemma~\ref{lem:crude} give $\tilde{\Omega}_{T'} = O(n\|X\|_F)$, so $(\theta')^{T'}\tilde{\Omega}_{T'} \ll \sqrt{\Delta}/n^{5/2}$. Iterating yields $\tilde{\Omega}_0 = O(\sqrt{\Delta}/n^{5/2})$.
+
+Differentiating $\sum_{j=1}^n P(t)_{i,j} M(P(t))_{i,j} = 1$ at $s = 0$ gives
+\begin{align*}
+\sum_{j=1}^n P(t)_{i,j} M(P(t))_{i,j}\, \tilde{R}(P(t))_{i,j}
+&= -\sum_{j=1}^n X_{i,j}\bigl(M(P(t))_{i,j} - 1\bigr) \\
+&\quad - \sum_{j=1}^n P(t)_{i,j} M(P(t))_{i,j}\, X_{i,j},
+\end{align*}
+whose right-hand side is $O(\|X_{i,\cdot}\|_2/\sqrt{n}) = O(\sqrt{\Delta}/n^{5/2})$ by Lemma~\ref{lem:cof_bound} and~(H1). Hence $\max_{i,j}|\tilde{R}(P(t))_{i,j}| = O(\sqrt{\Delta}/n^{5/2})$ and $\|\tilde{R}(P(t))\|_F = O(\sqrt{\Delta}/n^{3/2})$. Differentiating the identity $\frac{d}{dt}\log\perm(P(t)) = \langle X, M(P(t)) \rangle$ once more gives
+\begin{align*}
+\frac{d^2}{dt^2}\log\perm(P(t))
+&= \sum_{i,j} X_{i,j} M(P(t))_{i,j}\bigl(X_{i,j} + \tilde{R}(P(t))_{i,j}\bigr)\\
+&= \|X\|_F^2 + O\!\left(\frac{\|X\|_F^2}{n} + \|X\|_F\|\tilde{R}(P(t))\|_F\right)
+= \|X\|_F^2 + O\!\left(\frac{\Delta}{n^3}\right).
+\end{align*}
+Integrating twice over $t \in [0, 1]$ and using $\sum_{i,j} X_{i,j} = 0$ yields the second assertion.
+\end{proof}
+
+\section{Assembly and Proof of Theorem~\ref{thm:main}}\label{sec:assembly}
+
+Set $G := M(P_0) - J$ (so $|G_{i,j}| \le C_{\mathrm{cof}}/n$ by Lemma~\ref{lem:cof_bound}), and for $1 \le m \le n - 1$ define
+\[
+\beta_n(m) := 2\sum_{i=1}^{n-m} d_{0,i} d_{0,i+m} M(P_0)_{i,i+m}.
+\]
+
+\begin{lemma}[Diagonal Gap Positivity at $T_0$]\label{lem:gap}
+For all $1 \le m \le n - 2$,
+\[
+\beta_n(m) - \beta_n(m + 1) \ge \frac{1}{2 n^2} - O\!\left(\frac{1}{n^3}\right).
+\]
+\end{lemma}
+
+\begin{proof}
+Write $\beta_n(m) = \beta_n^{\capy}(m) + \delta_n(m)$, where $\beta_n^{\capy}(m) := 2\sum_{i=1}^{n-m} d_{0,i} d_{0,i+m}$ and $\delta_n(m) := 2\sum_{i=1}^{n-m} d_{0,i} d_{0,i+m} G_{i,i+m}$.
+
+For $\beta_n^{\capy}$, Lemma~\ref{lem:P0_props}(i) implies $u_i := d_{0,i} - d_{\min} \ge 0$ is symmetric unimodal, hence a nonnegative linear combination of symmetric interval indicators $\1_{[a, n+1-a]}$. Since $|I \cap (J - m)|$ is non-increasing in $m \ge 0$ for any two symmetric intervals $I, J \subseteq [n]$, $m \mapsto \sum_{i=1}^{n-m} u_i u_{i+m}$ is non-increasing. Expanding $d_{0,i} = d_{\min} + u_i$ and using $\sum_{i=1}^{n-m} u_{i+m} = \sum_{i=1}^{n-m} u_i$,
+\[
+\frac{1}{2}\bigl(\beta_n^{\capy}(m) - \beta_n^{\capy}(m+1)\bigr) = d_{\min}^2 + 2 d_{\min} u_{n-m} + \left(\sum_{i=1}^{n-m} u_i u_{i+m} - \sum_{i=1}^{n-m-1} u_i u_{i+m+1}\right) \ge d_{\min}^2,
+\]
+so $\beta_n^{\capy}(m) - \beta_n^{\capy}(m+1) \ge 2 d_{\min}^2 \ge \frac{1}{2(n-1)^2} > \frac{1}{2 n^2}$ by Lemma~\ref{lem:universal_d}(iii).
+
+For $\delta_n$, Lemma~\ref{lem:universal_d}(iii) and Lemma~\ref{lem:P0_props}(ii) give
+\[
+|P_{0,r,j+1} - P_{0,r,j}| = d_{0,r}\bigl|d_{0,j+1}(T_{0,r,j+1} - T_{0,r,j}) + (d_{0,j+1} - d_{0,j}) T_{0,r,j}\bigr| = O\!\left(\frac{1}{n^2}\right).
+\]
+Rewriting Lemma~\ref{lem:switch} as $G_{i,j} - G_{i,j+1} = M(P_0)_{i,j}\sum_{r \neq i}(P_{0,r,j+1} - P_{0,r,j}) M(P_0^{(i,j)})_{r,j+1}$ and invoking Lemma~\ref{lem:cof_bound} ($M(P_0^{(i,j)})_{r,j+1} = 1 + O(1/n)$) yields
+\[
+|G_{i,j} - G_{i,j+1}| \le 2|P_{0,i,j} - P_{0,i,j+1}| + 2\sum_{r \neq i}|P_{0,r,j+1} - P_{0,r,j}|\cdot O\!\left(\frac{1}{n}\right) = O\!\left(\frac{1}{n^2}\right).
+\]
+Therefore each of the three terms in
+\begin{align*}
+\frac{1}{2}\bigl(\delta_n(m) - \delta_n(m+1)\bigr)
+&= d_{0,n-m}d_{0,n}G_{n-m,n}
+ + \sum_{i=1}^{n-m-1} d_{0,i}(d_{0,i+m} - d_{0,i+m+1}) G_{i,i+m}\\
+&\quad + \sum_{i=1}^{n-m-1} d_{0,i}d_{0,i+m+1}(G_{i,i+m} - G_{i,i+m+1})
+\end{align*}
+is $O(1/n^3)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+If $\Delta(\pi) > 16 n^2$, Theorem~\ref{thm:global}(c) already proves $\perm(T(\pi)) > \perm(T_0)$ for all $n \ge 24$.
+
+Assume $1 \le \Delta(\pi) \le 16 n^2$. Expand $X_{i,j} = \mathcal{E}_{i,j} + (v_i + v_j) P_{0,i,j} + (v_i + v_j)\mathcal{E}_{i,j} + \rho_{i,j}(P_0 + \mathcal{E})_{i,j}$ with $|\rho_{i,j}| \le 2(v_i^2 + v_j^2)$, and take the inner product with $G = M(P_0) - J$. By symmetry and Laplace expansion $\sum_{j=1}^n P_{0,i,j} M(P_0)_{i,j} = 1 = \sum_{j=1}^n P_{0,i,j}$, the first-order Sinkhorn adjustment is \emph{identically orthogonal} to $G$:
+\[
+\sum_{i,j=1}^n (v_i + v_j) P_{0,i,j} G_{i,j} = 2\sum_{i=1}^n v_i \sum_{j=1}^n P_{0,i,j}\bigl(M(P_0)_{i,j} - 1\bigr) = 0.
+\]
+The remaining two error terms satisfy (by Lemma~\ref{lem:sinkhorn_stab} and Lemma~\ref{lem:cof_bound})
+\[
+\left|\sum_{i,j}(v_i + v_j)\mathcal{E}_{i,j} G_{i,j}\right| \le 2\|v\|_\infty\|\mathcal{E}\|_F\|G\|_F = O\!\left(\frac{\Delta^{7/6}}{n^{7/2}}\right) = O\!\left(\frac{\Delta}{n^{19/6}}\right),
+\]
+\[
+\left|\sum_{i,j}\rho_{i,j}(P_0 + \mathcal{E})_{i,j} G_{i,j}\right| \le \frac{C_{\mathrm{cof}}}{n}\cdot 5\|v\|_2^2 = O\!\left(\frac{\Delta^{5/3}}{n^5}\right) = O\!\left(\frac{\Delta}{n^{11/3}}\right).
+\]
+Combining this with Lemma~\ref{lem:sinkhorn_stab}(vi) and Lemma~\ref{lem:convex},
+\[
+\log \frac{\perm(T(\pi))}{\perm(T_0)} = \log \frac{\capy(T(\pi))}{\capy(T_0)} + \log \frac{\perm(P(\pi))}{\perm(P_0)} \ge \sum_{i,j=1}^n \mathcal{E}_{i,j} M(P_0)_{i,j} - O\!\left(\frac{\Delta(\pi)}{n^{8/3}}\right).
+\]
+By symmetry of $M(P_0)$, Abel summation, and~\eqref{eq:Delta_id},
+\[
+\sum_{i,j=1}^n \mathcal{E}_{i,j} M(P_0)_{i,j} = \sum_{d=1}^{n-1}(\pi(d) - d)\beta_n(d) = \sum_{m=1}^{n-2}\bigl(\beta_n(m) - \beta_n(m+1)\bigr) F(m).
+\]
+Applying Lemma~\ref{lem:gap} yields
+\[
+\log \frac{\perm(T(\pi))}{\perm(T_0)} \ge \left(\frac{1}{2 n^2} - O\!\left(\frac{1}{n^{8/3}}\right)\right)\Delta(\pi),
+\]
+which is strictly positive for every $\pi \neq \id$ whenever $n \ge N_0$.
+\end{proof}
+
+\section{Certified Verification (\texorpdfstring{$n \le 13$}{n <= 13}) and Lean~4 Formalization}\label{sec:computational}
+
+\subsection{Exhaustive certification for \texorpdfstring{$n \le 13$}{n <= 13}}
+
+Theorem~\ref{thm:cap}(b) combined with the Egorychev--Falikman theorem yields a rigorous branch-and-bound certification procedure for finite $n$:
+\begin{enumerate}
+\item Every $\pi \in S_{n-1}$ with $\sum_{d=1}^{n-1}(\pi(d) - d)^2 > 4(n-1)^2 \log \rho(n)$ (where $\rho(n) := \frac{\perm(T_0)}{(n!/n^n)\capy(T_0)}$; our runs conservatively used the $\frac{4}{9}$ bound $4.5(n-1)^2\log\rho(n)$) is rigorously eliminated without computation.
+\item For each remaining $\pi$, from an approximate Sinkhorn scaling $P_{i,j} = d_i T(\pi)_{i,j} d_j$ with maximum row sum $s_{\max}$, setting $\alpha := (s_{\max}(1+10^{-12}))^{-1}$, $e_i := 1 - \alpha \sum_j P_{i,j} > 0$, $E := \sum_i e_i$, and $Q_{i,j} := \alpha P_{i,j} + e_i e_j / E$ constructs an \emph{exact} symmetric doubly stochastic matrix $Q$. Weighted AM--GM then provides a mathematically certified lower bound $\log\capy(T(\pi)) \ge \sum_{i,j} Q_{i,j}\log(T(\pi)_{i,j}/Q_{i,j})$.
+\item All permutations not eliminated by $\frac{n!}{n^n}\exp(\text{dual LB}) > \perm(T_0)$ are evaluated by exact 128-bit integer Gray-code Ryser permanent computation.
+\end{enumerate}
+
+Table~\ref{tab:cert} summarizes the certification for $n = 10, 11, 12, 13$ (extending exhaustive search from $n \le 10$ to $n \le 13$; for $n \le 6$, van der Waerden + Theorem~\ref{thm:cap} alone eliminates $100\%$ of non-identity permutations, and for $n = 7, 8, 9$ only $1, 4, 8$ non-identity permutations survive).
+
+\begin{table}[ht]
+\centering
+\caption{Certified exhaustive verification of Conjecture~\ref{conj:main} for $n = 10, 11, 12, 13$.}\label{tab:cert}
+\small
+\begin{tabular}{@{}rrrrrrl@{}}
+\toprule
+$n$ & $(n-1)!$ & $\perm(T_0)$ & Ball $2\Delta \le$ & In ball & Ryser surv. & Runner-up (gap) \\
+\midrule
+10 & 362,880 & 514,651,043,730 & 56 & 26,766 & 18 & $(1..7,9,8)$ ($+4.420\%$) \\
+11 & 3,628,800 & 49,787,897,503,031 & 70 & 160,168 & 39 & $(1..8,10,9)$ ($+3.437\%$) \\
+12 & 39,916,800 & 5,771,746,960,693,493 & 86 & 1,036,104 & 90 & $(1..9,11,10)$ ($+2.746\%$) \\
+13 & 479,001,600 & 789,652,404,867,861,919 & 104 & 7,171,169 & 207 & $(1..10,12,11)$ ($+2.243\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Machine-checked Lean~4 formalization}
+
+To independently verify the exact constants, combinatorial identities, and analytic inequalities of our proof, we developed a 15-module Lean~4 library \texttt{ToeplitzPerm} (Lean~4.36.0 / Mathlib~v4.36.0) with zero \texttt{sorry}s, zero custom \texttt{axiom} declarations, and zero \texttt{native\_decide} calls (relying strictly on Lean's standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}):
+\begin{itemize}
+\item \texttt{Basic.lean} \& \texttt{Conjecture.lean}: exact prefix-excess identities, quadratic displacement $2\Delta(\pi) = \sum_d (\pi(d)-d)^2$, row-sum dominance, the integer isoperimetric bound $F(k)^3 \le 16\Delta(\pi)^2$ (Lemma~\ref{lem:isop}), and the exact all-$n$ conjecture statement with base cases $1 \le n \le 4$.
+\item \texttt{SinkhornBounds.lean} \& \texttt{SinkhornExistence.lean}: Sinkhorn scaling existence, uniqueness, and persymmetry via unconstrained convex potential minimization, exact capacity factorization $\capy(A) = \prod_i d_i^{-2}$, the layer-cake bound $\sum_j d_j \le 2$ (Lemma~\ref{lem:universal_d}), unimodality and $\frac{128}{n^2}$ Lipschitz smoothness of $d_0$, and Dobrushin contraction $\theta(P_0) \le \frac{125}{128}$ (Lemma~\ref{lem:P0_props}).
+\item \texttt{CapacityTheorem.lean} \& \texttt{HLP371.lean}: quantitative Karamata inequality via Abel summation, spiral reflection-pairing monotonicity, L-shaped hook partition proof of the discrete Hardy--Littlewood--P\'olya Theorem~371, and unconditional Theorems~\ref{thm:cap}(a)--(b).
+\item \texttt{VanDerWaerden.lean}, \texttt{GlobalElimination.lean}, \& \texttt{WickBound.lean}: first-principles proofs of Gurvits' capacity inequality and the Egorychev--Falikman theorem, the Marcus--Newman identity and Wick--AM--GM permanent upper bound, conditional negative semidefiniteness of $|i - j|$ on $\mathbf{1}^\perp$, spectral product bound $\prod_k (1 - |\lambda_k|)^{-1} \le e^8$, and unconditional global regime elimination for $\Delta(\pi) > 16 n^2$ (Theorem~\ref{thm:global}(a)--(c)).
+\item \texttt{SwitchingContraction.lean}, \texttt{SinkhornPerturbation.lean}, \texttt{CofactorContraction.lean}, \& \texttt{AsymptoticTheoremC.lean}: Laplace expansion and orthogonality, explicit Sinkhorn perturbation and segment regularity in Regime~2, Dobrushin--Birkhoff cofactor contraction $|M(P)_{i,j} - 1| \le 2^{22}/n$, differentiated switching contraction, and the unconditional Theorem~\ref{thm:main} (\texttt{oeis\_a374140\_large\_n}) with explicit threshold $N_0 = 2^{66}$.
+\item \texttt{SmallCases.lean} \& \texttt{Obstructions.lean}: in-kernel verification of Conjecture~\ref{conj:main} for all $1 \le n \le 8$ (combining analytic $\Delta$-ball elimination with pure-$\mathbb{N}$ Ryser \texttt{decide}), together with counterexamples disproving general-weight adjacent-swap monotonicity ($n = 4$) and global minimality when $x_0 > a_1$ ($n = 5$).
+\end{itemize}
+
+\section{Obstructions to Stepwise Proofs and Open Directions}\label{sec:obstructions}
+
+\begin{example}[Failure of the Adjacent-Swap Lemma at $n = 4$]
+Let $T(x_0; x_1, x_2, x_3)$ denote the $4 \times 4$ symmetric Toeplitz matrix with diagonal $x_0$ and off-diagonals $x_1, x_2, x_3$. Direct expansion gives
+\begin{align*}
+&\frac{\perm(T(x_0; x_1, x_2, x_3)) - \perm(T(x_0; x_1, x_3, x_2))}{x_2 - x_3} \\
+&\qquad = 2 x_0^2(x_2 + x_3) + 4 x_0 x_1^2 + 2 x_1^2(x_2 + x_3) - 2 x_1^3 + \dots
+\end{align*}
+whose negative term $-2 x_1^3$ arises because the parity constraint $\sum_{i=1}^4 |i - \sigma(i)| \equiv 0 \pmod 2$ permits monomials $x_1^3 x_3$ (two permutations: $1+1+1+3=6$) while forbidding $x_1^3 x_2$ ($1+1+1+2=5$). Substituting $(1; 5, 2, 1)$ versus $(1; 5, 1, 2)$ yields $1481 < 1518$; with strictly distinct weights, $(1; 100, 3, 2)$ versus $(1; 100, 2, 3)$ yields $104{,}376{,}104 < 106{,}284{,}834$.
+\end{example}
+
+\begin{remark}[Failure of Cofactor Gradient Monotonicity and Necessity of $x_0 \le a_1$]
+Even for the exact A374140 weights $\{1, 2, 3\}$ at $n = 4$ and $\pi = (1, 3, 2)$, one has $\pi(1) = 1 < 3 = \pi(2)$ yet $\partial_{x_1}\perm(T(\pi)) / \partial_{x_2}\perm(T(\pi)) = 0.8929 < 1$, so moving infinitesimally toward $(3, 1, 2)$ initially decreases the permanent. Furthermore, global minimality itself fails if $x_0 > a_1$: at $n = 5$, $(10; 0, 2, 1000, 1000)$ has strictly larger permanent than $(10; 2, 0, 1000, 1000)$ (and with strictly positive entries at $n = 6$, $(10; 1, 1, 2, 100, 100)$ exceeds $(10; 1, 2, 1, 100, 100)$).
+\end{remark}
+
+\begin{remark}[Remaining Finite Gap and Combinatorial Conjecture]
+With Conjecture~\ref{conj:main} certified for $n \le 13$ and proved for all $n \ge N_0$, only the finite range $14 \le n < N_0$ remains open. Two natural paths could close all $n \ge 1$ completely: (i) sharpening our explicit constants via the analytic Sinkhorn profile $d_{0,i} \approx \frac{1}{n(0.4 + 2.16 t_i^2)}$ (which gives $\theta(P_0) \le 0.58$ and $\perm(P_0)/(n!/n^n) < 1.20$) together with an $L^2$ contraction in Lemma~\ref{lem:convex}; or (ii) proving directly that for every symmetric $0$-$1$ Toeplitz matrix $B_S$ ($S \subseteq \{1,\dots,n-1\}$, $|S| = k$), its rook numbers $\per_r(B_S)$ are minimized at $S^* = \{n-k, \dots, n-1\}$ (verified exhaustively for all $n \le 12$, and proved by us for $k \in \{1, n-2, n-1\}$, $r \in \{1, 2\}$, and $2k \le n$ with $r \ge 2k$), together with the nested $c$-basis generalization (verified exhaustively for all $n \le 7$).
+\end{remark}
+
+\begin{thebibliography}{9}
+\bibitem{Egorychev1981}
+G.~P. Egorychev, \emph{The solution of van der Waerden's problem for permanents}, Adv.\ Math.\ \textbf{42} (1981), 299--305.
+
+\bibitem{Falikman1981}
+D.~I. Falikman, \emph{Proof of the van der Waerden conjecture regarding the permanent of a doubly stochastic matrix}, Mat.\ Zametki \textbf{29} (1981), 931--938.
+
+\bibitem{Gurvits2008}
+L.~Gurvits, \emph{Van der Waerden/Schrijver--Valiant like conjectures and stable (aka hyperbolic) homogeneous polynomials: one theorem for all}, Electron.\ J.\ Combin.\ \textbf{15} (2008), R66.
+
+\bibitem{HLP1952}
+G.~H. Hardy, J.~E. Littlewood, and G.~P\'olya, \emph{Inequalities}, 2nd ed., Cambridge Univ.\ Press, 1952.
+
+\bibitem{OEIS}
+OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences}, entry A374140, \url{https://oeis.org/A374140}.
+
+\bibitem{Sinkhorn1964}
+R.~Sinkhorn, \emph{A relationship between arbitrary positive matrices and doubly stochastic matrices}, Ann.\ Math.\ Statist.\ \textbf{35} (1964), 876--879.
+\end{thebibliography}
+
+\end{document}

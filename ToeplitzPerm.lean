@@ -1,0 +1,15 @@
+import ToeplitzPerm.Obstructions
+import ToeplitzPerm.Basic
+import ToeplitzPerm.SinkhornBounds
+import ToeplitzPerm.SwitchingContraction
+import ToeplitzPerm.CapacityTheorem
+import ToeplitzPerm.GlobalElimination
+import ToeplitzPerm.Conjecture
+import ToeplitzPerm.HLP371
+import ToeplitzPerm.SinkhornExistence
+import ToeplitzPerm.VanDerWaerden
+import ToeplitzPerm.WickBound
+import ToeplitzPerm.SmallCases
+import ToeplitzPerm.SinkhornPerturbation
+import ToeplitzPerm.CofactorContraction
+import ToeplitzPerm.AsymptoticTheoremC
