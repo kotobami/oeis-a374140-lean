@@ -8,13 +8,13 @@ import Mathlib.Topology.Sequences
 import Mathlib.Topology.MetricSpace.Sequences
 
 /-!
-# Complete From-Scratch Proof of van der Waerden's Conjecture (Gurvits 2008)
+# Gurvits' Proof of the van der Waerden Conjecture
 
-We prove Gurvits' permanent–capacity inequality and the Egorychev–Falikman / van der Waerden
-theorem completely from first principles (zero `sorry`, zero custom axioms):
+We prove Gurvits' permanent–capacity inequality and the Egorychev–Falikman (van der Waerden)
+theorem:
 * `gurvits_perm_ge_cap`: for every `n` and every entrywise-nonnegative `n × n` matrix `A`
   with positive row sums, `(n! / n^n) * cap A ≤ A.permanent`.
-* `egorychev_falikman_proved`: for every `n`, `EgorychevFalikman n` holds unconditionally.
+* `egorychev_falikman_proved`: `EgorychevFalikman n` holds for every `n`.
 -/
 
 open Finset BigOperators Polynomial Filter Topology
@@ -216,7 +216,7 @@ private lemma multiset_sum_nonpos {s : Multiset ℝ} (hs : ∀ x ∈ s, x ≤ 0)
     exact add_nonpos (hs a (Multiset.mem_cons_self a t))
       (ih (fun x hx => hs x (Multiset.mem_cons_of_mem hx)))
 
-/-- **Univariate Gauss–Lucas for the upper half-plane**:
+/-- Univariate Gauss–Lucas for the upper half-plane:
 If `f : Polynomial ℂ` has degree `≥ 1` and no roots in `{Im(w) > 0}`, then `f.derivative`
 also has no roots in `{Im(w) > 0}`. -/
 theorem poly_deriv_no_root_upperHalf {f : Polynomial ℂ} (hdeg : 1 ≤ f.natDegree)
@@ -313,7 +313,7 @@ private lemma continuous_projPoly_coeff {d : ℕ} (k : ℕ) :
         | succ n' => exact continuous_const
   exact hgen Finset.univ k
 
-/-- **Univariate Hurwitz Lemma for the Upper Half-Plane** (via projective compactness). -/
+/-- Univariate Hurwitz Lemma for the Upper Half-Plane (via projective compactness). -/
 theorem hurwitz_poly_im_le_zero {d : ℕ} {f_seq : ℕ → Polynomial ℂ} {f : Polynomial ℂ}
     (hdeg_seq : ∀ n, (f_seq n).natDegree ≤ d) (_hdeg_f : f.natDegree ≤ d) (hf_ne : f ≠ 0)
     (htend : ∀ k, Tendsto (fun n => (f_seq n).coeff k) atTop (nhds (f.coeff k)))
@@ -587,7 +587,7 @@ private lemma gurvits_const_anti {m d : ℕ} (hm : 1 ≤ m) (hmd : m ≤ d) :
   have hd_eq : m + (d - m) = d := by omega
   simpa [hd_eq] using hind (d - m)
 
-/-- **Gurvits' 1-Variable Capacity Lemma**. -/
+/-- Gurvits' 1-Variable Capacity Lemma. -/
 theorem gurvits_univariate_lemma {d : ℕ} (hd : 1 ≤ d) {g : Polynomial ℝ}
     (hdeg : g.natDegree ≤ d) (hnn : ∀ k, 0 ≤ g.coeff k)
     (hstab : ∀ w : ℂ, 0 < w.im → (g.map (algebraMap ℝ ℂ)).eval w ≠ 0)
@@ -1371,7 +1371,7 @@ private lemma lineSlice_evalLastZero {k : ℕ} (q : MvPolynomial (Fin (k + 1)) �
     simp only [lineSliceHom, evalLastZeroHom, lineSliceParamHom, MvPolynomial.eval₂Hom_X']
     refine Fin.lastCases ?_ ?_ i <;> simp
 
-/-- **Real-Stability Preservation under `pderiv (Fin.last k)`**. -/
+/-- Real-Stability Preservation under `pderiv (Fin.last k)`. -/
 private theorem pderiv_realStable {k d : ℕ} {p : MvPolynomial (Fin (k + 1)) ℝ}
     (hhom : p.IsHomogeneous d) (hnn : NonnegCoeffs p) (hstab : IsRealStable p)
     (hdp_ne : MvPolynomial.pderiv (Fin.last k) p ≠ 0) :
@@ -1594,7 +1594,7 @@ private theorem pderiv_realStable {k d : ℕ} {p : MvPolynomial (Fin (k + 1)) �
     ext j; refine Fin.lastCases ?_ ?_ j <;> simp [z']
   rwa [hsnoc] at hgl
 
-/-- **Real-Stability Preservation under `dropLastDeriv`**. -/
+/-- Real-Stability Preservation under `dropLastDeriv`. -/
 private theorem dropLastDeriv_realStable {k : ℕ} {p : MvPolynomial (Fin (k + 1)) ℝ}
     (hhom : p.IsHomogeneous (k + 1)) (hnn : NonnegCoeffs p) (hstab : IsRealStable p)
     (hq_ne : dropLastDeriv p ≠ 0) :
@@ -1672,7 +1672,7 @@ private theorem dropLastDeriv_realStable {k : ℕ} {p : MvPolynomial (Fin (k + 1
   have hz_eq : (fun i => z0 i + ⟨0, δ / 2⟩) = z := by ext i <;> simp [z0]
   rwa [hz_eq] at hres
 
-/-- **Gurvits' Core Induction Theorem**. -/
+/-- Gurvits' Core Induction Theorem. -/
 theorem gurvits_poly_induction : ∀ (k : ℕ) (p : MvPolynomial (Fin k) ℝ),
     p.IsHomogeneous k → NonnegCoeffs p → IsRealStable p →
     ((Nat.factorial k : ℝ) / (k : ℝ) ^ k) * polyCap p ≤
@@ -1916,7 +1916,7 @@ private lemma polyCap_permPoly {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) :
   simp only [Set.mem_ofPred_eq]
   constructor <;> (rintro ⟨x, hx, rfl⟩; refine ⟨x, hx, ?_⟩; congr 1; simp [map_prod, map_sum])
 
-/-- **Gurvits' Permanent–Capacity Inequality (2008), completely proved from scratch**. -/
+/-- Gurvits' permanent–capacity inequality (2008). -/
 theorem gurvits_perm_ge_cap {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
     (hA : ∀ i j, 0 ≤ A i j) (hrow : ∀ i, 0 < ∑ j, A i j) :
     ((Nat.factorial n : ℝ) / (n : ℝ) ^ n) * cap A ≤ A.permanent := by
@@ -1924,7 +1924,7 @@ theorem gurvits_perm_ge_cap {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
   exact gurvits_poly_induction n (permPoly A)
     (permPoly_isHomogeneous A) (permPoly_nonnegCoeffs hA) (permPoly_isRealStable hA hrow)
 
-/-- **Egorychev–Falikman / van der Waerden Theorem (1981), completely proved from scratch**. -/
+/-- The Egorychev–Falikman (van der Waerden) theorem (1981). -/
 theorem egorychev_falikman_proved (n : ℕ) : EgorychevFalikman n := by
   intro P ⟨hP_nn, hP_row, hP_col⟩
   have hrow_pos : ∀ i : Fin n, 0 < ∑ j : Fin n, P i j := fun i => by rw [hP_row i]; exact zero_lt_one

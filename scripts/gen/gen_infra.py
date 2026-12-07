@@ -7,7 +7,7 @@ def colN(N):
     prodrc = " * ".join(f"(r{i} + c.c{i})" for i in range(N))
     nat_args = " → ".join(["ℕ"] * N)
     s = []
-    s.append(f"/-- Zero-list-allocation {N}-entry column for `n = {N}` in-kernel Ryser verification. -/")
+    s.append(f"/-- {N}-entry column, without list allocation, for the `n = {N}` kernel Ryser check. -/")
     s.append(f"structure Col{N} where")
     for i in range(N): s.append(f"  c{i} : ℕ")
     s.append("")
@@ -30,7 +30,7 @@ def colN(N):
         cols.append("⟨" + ", ".join(ent) + "⟩")
     s.append("  [ " + ",\n    ".join(cols) + " ]")
     s.append("")
-    s.append(f"/-- Zero-allocation single-`ℕ` Ryser traversal specialized to `n = {N}`. -/")
+    s.append(f"/-- Allocation-free Ryser traversal returning a single `ℕ`, specialized to `n = {N}`. -/")
     s.append(f"def ryserCol{N}Nat (wantPos : Bool) : List Col{N} → Bool → {nat_args} → ℕ")
     s.append(f"  | [], signPos, {', '.join(r)} =>")
     s.append(f"    if signPos == wantPos then {prodr} else 0")
@@ -108,13 +108,11 @@ header = '''import ToeplitzPerm.SmallCases
 /-!
 # Extension Infrastructure for In-Kernel Verification at `n = 9, 10`
 
-* `ryserCol9Nat`, `ryserCol10Nat`: allocation-free pure-`ℕ` Ryser traversals specialized to
+* `ryserCol9Nat`, `ryserCol10Nat`: allocation-free `ℕ`-valued Ryser traversals specialized to
   `n = 9, 10`, proved equal to `ryserTreeNat` (hence to the permanent).
 * `ballChunk`, `ballCheck_of_chunks`, `all_of_chunks`: a prefix-chunked version of the Δ-ball
   enumeration of `SmallCases.lean`, so that the kernel check can be split into many independent
   `decide` lemmas (possibly in different files).
-
-No `sorry`, no `native_decide`, no new axioms.
 -/
 
 open Finset BigOperators Matrix

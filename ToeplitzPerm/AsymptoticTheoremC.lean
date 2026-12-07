@@ -5,28 +5,29 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
-# Differentiated Contraction, Diagonal Gap, and Unconditional Theorem C (OEIS A374140 for `n ≥ 2^66`)
+# Differentiated Contraction, Diagonal Gap, and OEIS A374140 for `n ≥ 2^66`
 
-This module completes the 100% unconditional machine-verified proof of **Theorem C**
-(`oeis_a374140_large_n`): for every integer `n ≥ N0_threshold = 2^66`, OEIS A374140 holds:
+This module proves `oeis_a374140_large_n`: for every integer `n ≥ N0_threshold = 2^66`,
 `∀ π : Equiv.Perm (Fin (n - 1)), (T0Nat n).permanent ≤ (toeplitzMatrixNat π).permanent`.
+This is the conclusion of Theorem 1.5 of the paper, in the non-strict form of the conjecture.
 
-Architecture:
-1. **Permanent & Cofactor Derivatives** (`hasDerivAt_submat_permanent`, `hasDerivAt_normCofactor_seg`,
-   `differentiated_switching_identity`): exact derivatives of `perm(Q(t))`, `log perm(Q(t))`,
-   `normCofactor (Q(t)) a b`, and the logarithm of `exact_switching_identity` along
-   `P(t) = P₀ + t • X`.
-2. **Lemma 6.3 (`lemma_6_3`)**: differentiated contraction along `s = T', ..., 0` with contraction
-   factor `63 / 64`, bounding `|Ldot (P(t)) X i j| ≤ 2^22 * s / n^2` and
+Contents:
+1. Derivatives of permanents and cofactors (`hasDerivAt_submat_permanent`,
+   `hasDerivAt_normCofactor_seg`, `differentiated_switching_identity`): derivatives of
+   `perm(Q(t))`, `log perm(Q(t))`, `normCofactor (Q(t)) a b`, and of the logarithm of
+   `exact_switching_identity` along `P(t) = P₀ + t • X`.
+2. Lemma 6.4 of the paper (`lemma_6_3`): differentiated contraction along `s = T', ..., 0` with
+   contraction factor `63 / 64`, giving `|Ldot (P(t)) X i j| ≤ 2^22 * s / n^2` and
    `|f''(t)| ≤ 2^31 * Δ / (n^2 * √n)`, followed by Rolle's theorem (Taylor order 2) to obtain
    `Real.log (perm(P(π)) / perm(P₀)) ≥ (∑_{i,j} X_{i,j} * (M(P₀)_{i,j} - 1)) - 2^30 * Δ / (n^2 * √n)`.
-3. **Lemma 6.4 (`lemma_6_4`)**: diagonal gap positivity
+3. Lemma 7.1 of the paper (`lemma_6_4`): diagonal gap positivity
    `β_n(d) - β_n(d + 1) ≥ 1 / (2 * n^2) - 2^45 / n^3 ≥ 3 / (8 * n^2)` via `unimodal_autocorr_gap`,
-   `d0_lipschitz`, `exact_switching_identity` on adjacent columns of `P₀`, and Lemma 6.2.
-4. **Flagship Unconditional Theorem C (`oeis_a374140_large_n`)**: combines
-   `global_regime_elimination_unconditional` (`Δ > 16 n^2`), Lemma 5.2(vi), Lemma 6.3,
-   `laplace_orthogonality`, Abel summation, and Lemma 6.4 (`1 ≤ Δ ≤ 16 n^2`) with ZERO `sorry`
-   and ZERO external hypotheses.
+   `d0_lipschitz`, `exact_switching_identity` on adjacent columns of `P₀`, and Lemma 6.3.
+4. `oeis_a374140_large_n`: combines `global_regime_elimination_unconditional` (`Δ > 16 n^2`) with
+   Lemma 5.2(vi), Lemma 6.4, `laplace_orthogonality`, Abel summation, and Lemma 7.1
+   (`1 ≤ Δ ≤ 16 n^2`).
+
+The names `lemma_6_3` and `lemma_6_4` follow an earlier numbering of the paper.
 -/
 
 open Finset BigOperators Matrix Equiv
@@ -254,7 +255,7 @@ lemma sum_mul_normCofactor_Ldot_row {k : ℕ} (Q Xsub : Matrix (Fin (k + 2)) (Fi
     ∑ b : Fin (k + 2), Q a b * normCofactor Q a b * Ldot Q Xsub a b =
       - ∑ b : Fin (k + 2), Xsub a b * normCofactor Q a b := by
   let Qt : ℝ → Matrix (Fin (k + 2)) (Fin (k + 2)) ℝ := fun x => Matrix.of fun i j => Q i j + x * Xsub i j
-  -- Near x = 0, all entries of Qt x are positive, so ∑_b Qt x a b * M(Qt x) a b = 1 identically near 0!
+  -- Near x = 0, all entries of Qt x are positive, so ∑_b Qt x a b * M(Qt x) a b = 1 identically near 0.
   have hcont : ∀ i j, ContinuousAt (fun x => Qt x i j) 0 := fun i j => by
     dsimp [Qt]; fun_prop
   have hpos_ev : ∀ᶠ x in nhds (0 : ℝ), ∀ i j : Fin (k + 2), 0 < Qt x i j := by
@@ -290,7 +291,7 @@ lemma sum_mul_normCofactor_Ldot_row {k : ℕ} (Q Xsub : Matrix (Fin (k + 2)) (Fi
   linarith
 
 set_option maxHeartbeats 600000 in
-/-- **Differentiated Switching Identity**:
+/-- Differentiated Switching Identity:
 For any positive `(k + 3) × (k + 3)` matrix `Q` and perturbation `Xsub`, and any `a, b₁, b₂` (`b₁ ≠ b₂`):
 letting `k' = succAboveInv b₂ b₁`, `m x = normCofactor (delRowCol Q a b₂) x k'`,
 `Z₂ = ∑ x, Q (a.succAbove x) b₂ * m x`, `Z₁ = ∑ x, Q (a.succAbove x) b₁ * m x`,
@@ -414,7 +415,7 @@ theorem differentiated_switching_identity {k : ℕ}
     rw [← Finset.sum_sub_distrib]; apply Finset.sum_congr rfl; intro x _; ring
   linarith
 
-/-! ### 2. Lemma 6.3: Differentiated Contraction Along `P(t)` -/
+/-! ### 2. Lemma 6.4: Differentiated Contraction Along `P(t)` -/
 
 /-- For any two probability distributions `μ, ν` on `Fin n` and any real vector `ℓ` with
 oscillation `∀ x y, |ℓ x - ℓ y| ≤ ω`, `|∑ x, (μ x - ν x) * ℓ x| ≤ ((1 / 2) * ∑ x, |μ x - ν x|) * ω`. -/
@@ -495,7 +496,7 @@ private lemma one_step_Ldot_contraction {n k : ℕ} (hn : N0_threshold ≤ n)
     let μ : Fin (k + 2) → ℝ := fun x => Q (a.succAbove x) b₂ * m x / Z₂
     let ν : Fin (k + 2) → ℝ := fun x => Q (a.succAbove x) b₁ * m x / Z₁
     let ℓdot : Fin (k + 2) → ℝ := fun x => Ldot (delRowCol Q a b₂) (delRowCol Xsub a b₂) x k'
-    -- Lemma 6.2 on delRowCol Q a b₂ (size k + 2, sdel + 1 ≤ T' + 1)
+    -- Lemma 6.3 on delRowCol Q a b₂ (size k + 2, sdel + 1 ≤ T' + 1)
     have h62 := cofactor_contraction_bound (n := n) (k := k + 1) hn (by omega)
       (by omega) hP (r ∘ a.succAbove) (c ∘ b₂.succAbove)
       (hr.comp Fin.succAbove_right_injective) (hc.comp Fin.succAbove_right_injective)
@@ -899,10 +900,11 @@ private lemma Ldot_contraction_induction {n : ℕ} (hn : N0_threshold ≤ n)
     linarith
 
 set_option maxHeartbeats 600000 in
-/-- **Lemma 6.3 (Second-Order Permanent Log-Ratio Lower Bound along `P(t)`)**:
+/-- Lemma 6.4 (second-order lower bound for the log-ratio of permanents along `P(t)`):
 For `N0_threshold ≤ m + 1`, `1 ≤ Δ ≤ 16 n^2`, and Sinkhorn scalings `d0, d`:
 `Real.log ((scaledMatrix (toeplitzMatrix π) d).permanent / (scaledMatrix (T0 m) d0).permanent) ≥`
-`(∑ i, ∑ j, X i j * (normCofactor P₀ i j - 1)) - 2 ^ 30 * Δ / (n ^ 2 * √n)`. -/
+`(∑ i, ∑ j, X i j * (normCofactor P₀ i j - 1)) - 2 ^ 30 * Δ / (n ^ 2 * √n)`.
+The name `lemma_6_3` follows an earlier numbering of the paper. -/
 theorem lemma_6_3 {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : Equiv.Perm (Fin m))
     (hΔ1 : 1 ≤ quadDisp π) (hΔ2 : quadDisp π ≤ 16 * ((m + 1 : ℕ) : ℤ) ^ 2)
     {d0 d : Fin (m + 1) → ℝ} (hd0 : IsSinkhornScaling (T0 m) d0)
@@ -1151,7 +1153,7 @@ theorem lemma_6_3 {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : Equiv.Perm (Fin 
   have hhalf : (1 / 2 : ℝ) * (2 ^ 31 * Δ / (n ^ 2 * q)) = 2 ^ 30 * Δ / (n ^ 2 * q) := by ring
   linarith
 
-/-! ### 3. Lemma 6.4: Adjacent Cofactor Smoothness and Diagonal Gap Positivity -/
+/-! ### 3. Lemma 7.1: Adjacent Cofactor Smoothness and Diagonal Gap Positivity -/
 
 /-- Adjacent column entry smoothness of `P₀`: `|P₀ r j - P₀ r (j + 1)| ≤ 2048 / n^2`. -/
 private lemma P0_adj_col_diff {m : ℕ} (hm : 1 ≤ m) {d0 : Fin (m + 1) → ℝ}
@@ -1443,9 +1445,10 @@ noncomputable def permAutocorr {m : ℕ} (d0 : Fin (m + 1) → ℝ) (k : ℕ) : 
       d0 i * d0 ⟨i.1 + k, h⟩ * normCofactor (scaledMatrix (T0 m) d0) i ⟨i.1 + k, h⟩
     else 0
 
-/-- **Lemma 6.4 (Diagonal Gap Positivity)**:
+/-- Lemma 7.1 (diagonal gap positivity):
 For `N0_threshold ≤ m + 1`, symmetric Sinkhorn scaling `d0` of `T₀`, and `1 ≤ k`, `k + 1 ≤ m`:
-`3 / (8 * n^2) ≤ 2 * (permAutocorr d0 k - permAutocorr d0 (k + 1))`. -/
+`3 / (8 * n^2) ≤ 2 * (permAutocorr d0 k - permAutocorr d0 (k + 1))`.
+The name `lemma_6_4` follows an earlier numbering of the paper. -/
 theorem lemma_6_4 {m : ℕ} (hm : N0_threshold ≤ m + 1)
     {d0 : Fin (m + 1) → ℝ} (hd0 : IsSinkhornScaling (T0 m) d0)
     (hsym : ∀ i : Fin (m + 1), d0 i = d0 (Fin.rev i))
@@ -1596,7 +1599,7 @@ theorem lemma_6_4 {m : ℕ} (hm : N0_threshold ≤ m + 1)
     dsimp [n]; ring
   linarith
 
-/-! ### 4. Flagship Unconditional Theorem C: OEIS A374140 for All `n ≥ 2^66` -/
+/-! ### 4. OEIS A374140 for All `n ≥ 2^66` -/
 
 /-- Exact identity `A.permanent = cap A * (scaledMatrix A d).permanent` for symmetric positive `A`
 with Sinkhorn scaling `d`. -/
@@ -1794,10 +1797,10 @@ private lemma main_perm_drift_ge {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : E
   exact mul_le_mul_of_nonneg_left hgap hSnn
 
 set_option maxHeartbeats 600000 in
-/-- **Flagship Unconditional Theorem C (`oeis_a374140_large_n`)**:
-For every integer `n ≥ N0_threshold = 2 ^ 66` and every permutation `π : Equiv.Perm (Fin (n - 1))`,
-`(T0Nat n).permanent ≤ (toeplitzMatrixNat π).permanent` (with strict inequality for `π ≠ 1`).
-100% unconditional: zero `sorry`, zero external hypotheses, standard 3 Lean axioms only. -/
+/-- OEIS A374140 for all sizes `n ≥ N0_threshold = 2 ^ 66` (Theorem 1.5 of the paper, in the
+non-strict form of the conjecture): for every permutation `π : Equiv.Perm (Fin (n - 1))`,
+`(T0Nat n).permanent ≤ (toeplitzMatrixNat π).permanent`. The proof shows the strict inequality
+for `π ≠ 1` and weakens it with `le_of_lt`. -/
 theorem oeis_a374140_large_n : ∀ n : ℕ, N0_threshold ≤ n → OEIS_A374140_At n := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by unfold N0_threshold at hn; omega⟩
@@ -1822,7 +1825,7 @@ theorem oeis_a374140_large_n : ∀ n : ℕ, N0_threshold ≤ n → OEIS_A374140_
     by_cases hreg1 : 16 * ((m + 1 : ℕ) : ℤ) ^ 2 < quadDisp π
     · exact le_of_lt (global_regime_elimination_unconditional (by unfold N0_threshold at hn; omega) π hreg1)
     · push Not at hreg1
-      -- Regime 2: combine Lemma 5.2(vi), Lemma 6.3, laplace_orthogonality, Lemma 6.4!
+      -- Regime 2: combine Lemma 5.2(vi), Lemma 6.4, laplace_orthogonality, and Lemma 7.1.
       obtain ⟨d0, hd0⟩ := exists_sinkhorn_scaling (toeplitzMatrix_symm (m := m) 1) (toeplitzMatrix_pos 1)
       obtain ⟨d, hd⟩ := exists_sinkhorn_scaling (toeplitzMatrix_symm π) (toeplitzMatrix_pos π)
       have hsym_d0 : ∀ i : Fin (m + 1), d0 i = d0 (Fin.rev i) :=
@@ -1851,7 +1854,7 @@ theorem oeis_a374140_large_n : ∀ n : ℕ, N0_threshold ≤ n → OEIS_A374140_
       have hb_pos : 0 < b := cbrtR_pos hn_pos
       have hq_pos : 0 < q := Real.sqrt_pos.mpr hn_pos
       have hs_pos : 0 < s := Real.sqrt_pos.mpr hΔ_pos
-      -- Lemma 5.2(i), (ii), (iii), (v), (vi) and Lemma 6.3
+      -- Lemma 5.2(i), (ii), (iii), (v), (vi) and Lemma 6.4
       have h52i := lemma_5_2_i hm1 π hd0
       have h52ii := lemma_5_2_ii hn π hΔ1 hreg1 hd0
       have h52iii := lemma_5_2_iii hn π hΔ1 hreg1 hd0 hd
@@ -2049,7 +2052,7 @@ theorem oeis_a374140_large_n : ∀ n : ℕ, N0_threshold ≤ n → OEIS_A374140_
           _ = (9 * 2 ^ 55 / (b ^ 2 * nR)) * (Δ / nR ^ 2) := by
               field_simp [ne_of_gt hn_pos, ne_of_gt hb_pos]; ring
           _ ≤ (1 / 64 : ℝ) * (Δ / nR ^ 2) := mul_le_mul_of_nonneg_right hcoef (by positivity)
-      -- Bound Lemma 5.2(vi) error ≤ (1 / 64) * Δ / n^2 and Lemma 6.3 error ≤ (1 / 8) * Δ / n^2
+      -- Bound Lemma 5.2(vi) error ≤ (1 / 64) * Δ / n^2 and Lemma 6.4 error ≤ (1 / 8) * Δ / n^2
       have herr52vi : 2 ^ 29 * Δ / (b ^ 2 * nR ^ 2) ≤ (1 / 64 : ℝ) * (Δ / nR ^ 2) := by
         have hb2 : (2 ^ 44 : ℝ) ≤ b ^ 2 := by
           have := pow_le_pow_left₀ (by positivity) hb_ge 2; linarith [show ((2 ^ 22 : ℝ)) ^ 2 = 2 ^ 44 by norm_num]
@@ -2062,7 +2065,7 @@ theorem oeis_a374140_large_n : ∀ n : ℕ, N0_threshold ≤ n → OEIS_A374140_
           _ ≤ (1 / 8 : ℝ) * (Δ / nR ^ 2) := mul_le_mul_of_nonneg_right h1 (by positivity)
       -- Main drift ≥ (3 / 8) * Δ / n^2
       have hdrift := main_perm_drift_ge hn π hd0 hsym_d0
-      -- Combine: log(perm T(π) / perm T₀) ≥ (3/8 - 1/64 - 1/8 - 1/64 - 1/64) * Δ / n^2 = (13/64) * Δ / n^2 > 0!
+      -- Combine: log(perm T(π) / perm T₀) ≥ (3/8 - 1/64 - 1/8 - 1/64 - 1/64) * Δ / n^2 = (13/64) * Δ / n^2 > 0.
       have hlog_pos : 0 < Real.log ((toeplitzMatrix π).permanent / (T0 m).permanent) := by
         have h3 := neg_abs_le (∑ i : Fin (m + 1), ∑ j : Fin (m + 1), (v i + v j) * E i j * (normCofactor P0 i j - 1))
         have h4 := neg_abs_le (∑ i : Fin (m + 1), ∑ j : Fin (m + 1), ρ i j * Pt i j * (normCofactor P0 i j - 1))

@@ -15,8 +15,6 @@ For `m : ℕ` (matrix dimension `n = m + 1`) and `π : Equiv.Perm (Fin m)`, we d
 * `prefixExcess π k` (`F(k)`),
 * `quadDisp π` (`Δ(π)`),
 * `rowSum π i` (`r_i(π)`).
-
-All theorems are proved with zero `sorry` and zero non-standard axioms.
 -/
 
 open Finset BigOperators Matrix

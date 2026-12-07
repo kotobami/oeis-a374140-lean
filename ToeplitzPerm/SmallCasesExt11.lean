@@ -5,7 +5,6 @@ import ToeplitzPerm.SmallCasesExt
 
 Same construction as `SmallCasesExt.lean` for `n = 9, 10`, plus `chunkList`, the explicit
 list behind `ballChunk`, so that a large prefix chunk can be split into small kernel checks.
-No `sorry`, no `native_decide`, no new axioms.
 -/
 
 open Finset BigOperators Matrix
@@ -20,7 +19,7 @@ def chunkList (m B : ℕ) (pre : List ℕ) : List (List ℕ) :=
 lemma ballChunk_eq_all_chunkList (m B : ℕ) (check : List ℕ → Bool) (pre : List ℕ) :
     ballChunk m B check pre = (chunkList m B pre).all check := rfl
 
-/-- Zero-list-allocation 11-entry column for `n = 11` in-kernel Ryser verification. -/
+/-- 11-entry column, without list allocation, for the `n = 11` kernel Ryser check. -/
 structure Col11 where
   c0 : ℕ
   c1 : ℕ
@@ -65,7 +64,7 @@ def ryser11ColsFast (w : List ℕ) : List Col11 :=
     ⟨d1, 1, d1, d2, d3, d4, d5, d6, d7, d8, d9⟩,
     ⟨1, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10⟩ ]
 
-/-- Zero-allocation single-`ℕ` Ryser traversal specialized to `n = 11`. -/
+/-- Allocation-free Ryser traversal returning a single `ℕ`, specialized to `n = 11`. -/
 def ryserCol11Nat (wantPos : Bool) : List Col11 → Bool → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
   | [], signPos, r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10 =>
     if signPos == wantPos then r0 * r1 * r2 * r3 * r4 * r5 * r6 * r7 * r8 * r9 * r10 else 0

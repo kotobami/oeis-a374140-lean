@@ -27,11 +27,11 @@ import ToeplitzPerm.Ball11Part23
 /-!
 # In-Kernel Verification of OEIS A374140 for `n = 11`
 
-Analytic Δ-ball elimination (Theorem A(2) + Gurvits) outside `2Δ ≤ 62`, then exact in-kernel
-Ryser permanents for all 109,437 permutations inside, split into 1,963 length-4 prefix chunks
-(`ballCheck_of_chunks`, `all_of_chunks` from `SmallCasesExt.lean`). Chunks with more than 8
-completions are split further into sub-blocks of 8 (`chunkList`, `SmallCasesExt11.lean`).
-Zero `sorry`, zero `native_decide`, axioms `[propext, Classical.choice, Quot.sound]` only.
+Analytic Δ-ball elimination (Theorem 1.2(b) and Gurvits' inequality) outside `2Δ ≤ 62`, then
+exact in-kernel Ryser permanents for all 109,437 permutations inside, split into 1,963
+length-4 prefix chunks (`ballCheck_of_chunks`, `all_of_chunks` from `SmallCasesExt.lean`).
+Chunks with more than 8 completions are split further into sub-blocks of 8 (`chunkList`,
+`SmallCasesExt11.lean`).
 -/
 
 open Finset BigOperators Matrix
@@ -2022,7 +2022,7 @@ theorem ball11_all : (permsInBall 10 62).all (ryser11LeCheck 49787897503031) = t
   exact List.all_eq_true.mp h
 
 set_option maxHeartbeats 4000000 in
-/-- **In-kernel proof of `OEIS_A374140_At 11`** (zero `native_decide`, zero `sorry`). -/
+/-- `OEIS_A374140_At 11`, checked in the kernel. -/
 theorem oeis_a374140_at_11 : OEIS_A374140_At 11 := by
   let dq : Fin 11 → ℝ := ![108565/1000000, 131058/1000000, 158323/1000000, 187927/1000000, 212884/1000000, 222989/1000000, 212884/1000000, 187927/1000000, 158323/1000000, 131058/1000000, 108565/1000000]
   refine oeis_at_of_ballCheck_gen (m := 10) (by omega) 62 dq ?_ ?_ ?_ ?_ ?_ (ryser11LeCheck 49787897503031)

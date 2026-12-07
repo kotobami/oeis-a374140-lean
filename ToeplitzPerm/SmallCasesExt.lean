@@ -3,20 +3,18 @@ import ToeplitzPerm.SmallCases
 /-!
 # Extension Infrastructure for In-Kernel Verification at `n = 9, 10`
 
-* `ryserCol9Nat`, `ryserCol10Nat`: allocation-free pure-`ℕ` Ryser traversals specialized to
+* `ryserCol9Nat`, `ryserCol10Nat`: allocation-free `ℕ`-valued Ryser traversals specialized to
   `n = 9, 10`, proved equal to `ryserTreeNat` (hence to the permanent).
 * `ballChunk`, `ballCheck_of_chunks`, `all_of_chunks`: a prefix-chunked version of the Δ-ball
   enumeration of `SmallCases.lean`, so that the kernel check can be split into many independent
   `decide` lemmas (possibly in different files).
-
-No `sorry`, no `native_decide`, no new axioms.
 -/
 
 open Finset BigOperators Matrix
 
 namespace ToeplitzPerm
 
-/-- Zero-list-allocation 9-entry column for `n = 9` in-kernel Ryser verification. -/
+/-- 9-entry column, without list allocation, for the `n = 9` kernel Ryser check. -/
 structure Col9 where
   c0 : ℕ
   c1 : ℕ
@@ -55,7 +53,7 @@ def ryser9ColsFast (w : List ℕ) : List Col9 :=
     ⟨d1, 1, d1, d2, d3, d4, d5, d6, d7⟩,
     ⟨1, d1, d2, d3, d4, d5, d6, d7, d8⟩ ]
 
-/-- Zero-allocation single-`ℕ` Ryser traversal specialized to `n = 9`. -/
+/-- Allocation-free Ryser traversal returning a single `ℕ`, specialized to `n = 9`. -/
 def ryserCol9Nat (wantPos : Bool) : List Col9 → Bool → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
   | [], signPos, r0, r1, r2, r3, r4, r5, r6, r7, r8 =>
     if signPos == wantPos then r0 * r1 * r2 * r3 * r4 * r5 * r6 * r7 * r8 else 0
@@ -125,7 +123,7 @@ lemma ryser9LeCheck_sound (p0 : ℕ) (w : List ℕ)
   have hnat := of_decide_eq_true h
   omega
 
-/-- Zero-list-allocation 10-entry column for `n = 10` in-kernel Ryser verification. -/
+/-- 10-entry column, without list allocation, for the `n = 10` kernel Ryser check. -/
 structure Col10 where
   c0 : ℕ
   c1 : ℕ
@@ -167,7 +165,7 @@ def ryser10ColsFast (w : List ℕ) : List Col10 :=
     ⟨d1, 1, d1, d2, d3, d4, d5, d6, d7, d8⟩,
     ⟨1, d1, d2, d3, d4, d5, d6, d7, d8, d9⟩ ]
 
-/-- Zero-allocation single-`ℕ` Ryser traversal specialized to `n = 10`. -/
+/-- Allocation-free Ryser traversal returning a single `ℕ`, specialized to `n = 10`. -/
 def ryserCol10Nat (wantPos : Bool) : List Col10 → Bool → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
   | [], signPos, r0, r1, r2, r3, r4, r5, r6, r7, r8, r9 =>
     if signPos == wantPos then r0 * r1 * r2 * r3 * r4 * r5 * r6 * r7 * r8 * r9 else 0

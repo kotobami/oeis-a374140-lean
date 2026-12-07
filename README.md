@@ -16,6 +16,8 @@ For each size $n\ge 1$, consider the symmetric Toeplitz matrices with main diago
 
 The conjecture for all sizes is stated as `OEIS_A374140_Conjecture_Nat` in [`Conjecture.lean`](ToeplitzPerm/Conjecture.lean). The range $12\le n<2^{66}$ remains open in this development, and so do `PolarizationConjecture` and `Q1PolarizationConjecture`. Both reductions also hold size by size (`oeis_a374140_at_of_polarization`, `oeis_a374140_at_of_q1`).
 
+Comments in the Lean files cite theorem and lemma numbers of the paper in [`paper/`](paper/). The declaration names `lemma_6_3` and `lemma_6_4` follow an earlier numbering; they are Lemma 6.4 and Lemma 7.1 of the paper.
+
 For $n=9,10,11$, a proved capacity bound excludes the permutations far from the sorted order. The permanents of the remaining 3,047, 17,563 and 109,437 permutations are evaluated exactly inside the Lean kernel with `decide +kernel`, without `native_decide`. These checks are in the files `Ball9Part*`, `Ball10Data`, `Ball10Part*` and `Ball11Part*`, and the scripts in [`scripts/gen/`](scripts/gen/) regenerate them.
 
 The C programs in [`scripts/`](scripts/) reproduced zero violations through $n=13$. They evaluate surviving candidates using integer arithmetic and prune candidates using floating-point bounds. This computation is separate from the Lean proofs above.

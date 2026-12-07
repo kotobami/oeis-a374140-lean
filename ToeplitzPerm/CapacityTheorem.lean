@@ -3,18 +3,18 @@ import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Algebra.Order.Rearrangement
 
 /-!
-# Quantitative Capacity Minimization (Theorem A)
+# Quantitative Capacity Minimization (Theorem 1.2)
 
-We formalize Section 3 of the paper with zero `sorry` and zero custom `axiom` declarations
-(Hardy–Littlewood–Pólya Theorem 371 is passed explicitly as a `Prop` hypothesis `HLP371`):
-* `karamata_log_quantitative`: elementary Abel-summation proof of
-  `(∑ (b - a)) / M ≤ ∑ (log b - log a)` under weak supermajorization (`0` external hypotheses).
-* `spiralPerm`, `spiralRearr`: explicit center-outward spiral bijection on `Fin (m + 1)` and
+This file formalizes Section 3 of the paper. Hardy–Littlewood–Pólya Theorem 371 enters as the
+explicit hypothesis `HLP371`, which is proved in `HLP371.lean`.
+* `karamata_log_quantitative`: Abel-summation proof of
+  `(∑ (b - a)) / M ≤ ∑ (log b - log a)` under weak supermajorization.
+* `spiralPerm`, `spiralRearr`: the center-outward spiral bijection on `Fin (m + 1)` and the
   symmetric-decreasing rearrangement.
-* `genToeplitz_mul_spiralDec_mono`: exact reflection-pairing proof that `T_a(id) v^*` is
-  monotone in spiral order for every spiral-decreasing `v^* ≥ 0` and every `0 ≤ x₀ ≤ a₁ ≤ ⋯ ≤ aₘ`.
-* `cap_min_general` (Theorem A(1)): `cap (T_a(id)) ≤ cap (T_a(π))` for all `0 ≤ x₀ ≤ a₁ ≤ ⋯ ≤ aₘ`.
-* `log_cap_ratio_ge` (Theorem A(2)): for OEIS A374140 (`m ≥ 1`),
+* `genToeplitz_mul_spiralDec_mono`: reflection-pairing proof that `T_a(id) v^*` is
+  monotone in spiral order for every spiral-decreasing `v^* ≥ 0` and every `x₀ ≤ a₁ ≤ ⋯ ≤ aₘ`.
+* `cap_min_general` (Theorem 1.2(a)): `cap (T_a(id)) ≤ cap (T_a(π))` for all `0 < x₀ ≤ a₁ ≤ ⋯ ≤ aₘ`.
+* `log_cap_ratio_ge` (Theorem 1.2(b)): for OEIS A374140 (`m ≥ 1`),
   `(quadDisp π : ℝ) / (2 * (m : ℝ) ^ 2) ≤ Real.log (cap (toeplitzMatrix π) / cap (T0 m))`.
 -/
 
@@ -241,7 +241,7 @@ def indVec {m : ℕ} (I : Finset (Fin (m + 1))) : Fin (m + 1) → ℝ :=
   fun i => if i ∈ I then 1 else 0
 
 /-- The symmetric-decreasing rearrangement of `indVec I` is the indicator of the first `I.card`
-indices in spiral order! -/
+indices in spiral order. -/
 lemma spiralRearr_indVec {m : ℕ} (I : Finset (Fin (m + 1))) (i : Fin (m + 1)) :
     spiralRearr (indVec I) i = if ((spiralPerm m).symm i).1 < I.card then 1 else 0 := by
   set t : Fin (m + 1) := (spiralPerm m).symm i
@@ -260,7 +260,7 @@ lemma spiralRearr_indVec {m : ℕ} (I : Finset (Fin (m + 1))) (i : Fin (m + 1)) 
     have : Finset.univ.filter (fun j : Fin (m + 1) => j ∈ I) = I := by
       ext j; simp
     rw [this]
-  -- Count how many s have f s = 1; since f is antitone 0/1-valued, f s = 1 iff s.1 < I.card!
+  -- Count how many s have f s = 1; since f is antitone 0/1-valued, f s = 1 iff s.1 < I.card.
   by_cases hlt : t.1 < I.card
   · rw [if_pos hlt]
     by_contra hne
@@ -539,7 +539,7 @@ theorem genToeplitz_mul_spiralDec_mono {m : ℕ} {x0 : ℝ} {a : Fin m → ℝ}
   rw [heq]
   exact hind (s₂.1 - s₁.1) s₁ (by omega)
 
-/-! ### 4. Hardy–Littlewood–Pólya Theorem 371 Hypothesis & Theorem A -/
+/-! ### 4. Hardy–Littlewood–Pólya Theorem 371 Hypothesis & Theorem 1.2 -/
 
 /-- Hardy–Littlewood–Pólya Theorem 371 (discrete symmetric rearrangement inequality on `ℤ`, 1934):
 for any `0 ≤ x0 ≤ a 0 ≤ ⋯ ≤ a (m - 1)`, any `π : Equiv.Perm (Fin m)`, and any `f, g ≥ 0`,
@@ -553,7 +553,7 @@ def HLP371 (m : ℕ) : Prop :=
       ∑ i : Fin (m + 1), ∑ j : Fin (m + 1),
         f i * genToeplitz x0 a π i j * g j
 
-/-- Core quantitative comparison for ANY positive test vector `v`:
+/-- Core quantitative comparison for any positive test vector `v`:
 assuming `HLP371 m`, letting `u i := (T_a(π) v)_i` and `w i := (T_a(id) v^*)_i`,
 if `u i ≤ M` (`M > 0`), then
 `(∑ (u - w)) / M ≤ Real.log (capObj (T_a(π)) v / capObj (T_a(id)) v^*)`. -/
@@ -702,7 +702,7 @@ lemma capObj_ge_diag_pow {m : ℕ} {x0 : ℝ} {a : Fin m → ℝ}
               (le_trans (mul_nonneg (le_of_lt hx0) (le_of_lt (hv b))) (hrow b))
         exact hprod_le Finset.univ
 
-/-- Theorem A(1) (All-`n` Capacity Minimization for General Weights):
+/-- Theorem 1.2(a) (All-`n` Capacity Minimization for General Weights):
 For every `m : ℕ`, any positive weights `0 < x0 ≤ a 0 ≤ ⋯ ≤ a (m - 1)`, and any permutation `π`,
 `cap (T_a(id)) ≤ cap (T_a(π))`. -/
 theorem cap_min_general {m : ℕ} (hHLP : HLP371 m)
@@ -748,7 +748,7 @@ theorem cap_min_general {m : ℕ} (hHLP : HLP371 m)
       exact (one_le_div hc1_pos).mp h1
     exact le_trans (csInf_le hbdd ⟨spiralRearr v, spiralRearr_pos hv, rfl⟩) hle_capObj
 
-/-- Theorem A(2) (Quantitative Capacity Lower Bound for OEIS A374140):
+/-- Theorem 1.2(b) (Quantitative Capacity Lower Bound for OEIS A374140):
 For every `m ≥ 1`, every `π : Equiv.Perm (Fin m)`, and any symmetric Sinkhorn scaling `d` of `T(π)`,
 `(quadDisp π : ℝ) / (2 * (m : ℝ) ^ 2) ≤ Real.log (cap (toeplitzMatrix π) / cap (T0 m))`. -/
 theorem log_cap_ratio_ge {m : ℕ} (hm : 1 ≤ m) (hHLP : HLP371 m)

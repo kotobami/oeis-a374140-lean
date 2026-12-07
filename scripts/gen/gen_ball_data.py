@@ -49,7 +49,7 @@ def main(n):
         ks = list(range(fi * per, min(K, (fi + 1) * per)))
         if not ks: continue
         L = [f"import ToeplitzPerm.Ball{n}Data", "",
-             f"/-! In-kernel Ryser checks for `n = {n}`, literal blocks {ks[0]}–{ks[-1]}. Zero `native_decide`. -/", "",
+             f"/-! In-kernel Ryser checks for `n = {n}`, literal blocks {ks[0]}–{ks[-1]}. -/", "",
              "namespace ToeplitzPerm", ""]
         for k in ks:
             L += ["set_option maxRecDepth 200000 in", "set_option maxHeartbeats 0 in",
@@ -62,11 +62,11 @@ def main(n):
     dq = ", ".join(f"{x}/1000000" for x in c['dq'])
     S = ["import ToeplitzPerm.SmallCasesExt", f"import ToeplitzPerm.Ball{n}Data"] + [f"import ToeplitzPerm.{x}" for x in mods]
     S += ["", "/-!", f"# In-Kernel Verification of OEIS A374140 for `n = {n}`", "",
-          "Same method as `SmallCases.lean` (analytic Δ-ball elimination via Theorem A(2) + Gurvits,",
-          "then exact in-kernel Ryser permanents for every permutation inside the ball), with an",
+          "Same method as `SmallCases.lean`: analytic Δ-ball elimination via Theorem 1.2(b) and Gurvits'",
+          "inequality, then exact in-kernel Ryser permanents for every permutation inside the ball, with an",
           "`n`-specialized allocation-free Ryser evaluator. The ball is given as explicit literal blocks",
           f"(`Ball{n}Data.lean`) whose concatenation is proved equal to `permsInBall` by one kernel evaluation.",
-          "Zero `sorry`, zero `native_decide`, axioms `[propext, Classical.choice, Quot.sound]` only.", "-/", "",
+          "-/", "",
           "open Finset BigOperators Matrix", "", "namespace ToeplitzPerm", "",
           "set_option maxRecDepth 200000 in",
           f"/-- Exact permanent of `T₀` for `n = {n}`: `{p0}`. -/",
@@ -91,7 +91,7 @@ def main(n):
     S += ["    simp at hb",
           "  exact List.all_eq_true.mp (key blk hblk) l hl", "",
           "set_option maxHeartbeats 4000000 in",
-          f"/-- **In-kernel proof of `OEIS_A374140_At {n}`** (zero `native_decide`, zero `sorry`). -/",
+          f"/-- `OEIS_A374140_At {n}`, checked in the kernel. -/",
           f"theorem oeis_a374140_at_{n} : OEIS_A374140_At {n} := by",
           f"  let dq : Fin {n} → ℝ := ![{dq}]",
           f"  refine oeis_at_of_ballCheck_gen (m := {m}) (by omega) {B} dq ?_ ?_ ?_ ?_ ?_ (ryser{n}LeCheck {p0})",

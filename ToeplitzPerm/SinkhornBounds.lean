@@ -6,15 +6,15 @@ import Mathlib.Algebra.Order.Floor.Ring
 /-!
 # Universal Sinkhorn Scaling Bounds and Dobrushin Contraction
 
-We formalize Section 2 of the paper with zero `sorry` and zero external axioms:
+This file formalizes Section 2 of the paper:
 * `IsSinkhornScaling`, `scaledMatrix`, `IsDoublyStochastic`, `cap`.
-* `cap_eq_prod_inv_sq`: exact formula `cap(A) = ∏ i, (d i ^ 2)⁻¹` via weighted AM–GM.
+* `cap_eq_prod_inv_sq`: `cap(A) = ∏ i, (d i ^ 2)⁻¹` via weighted AM–GM.
 * `permanent_eq_cap_mul_permanent_scaled`: `perm(A) = (∏ i, (d i ^ 2)⁻¹) * perm(P)`.
-* `sum_d_le_two`: universal discrete bathtub bound `∑ j, d j ≤ 2` via 5-line layer-cake counting.
+* `sum_d_le_two`: the discrete bathtub bound `∑ j, d j ≤ 2` via layer-cake counting.
 * `d_ge_inv_two_m`, `d_lt_eight_div_n`, `scaledMatrix_lt_64_div_n`.
 * `d0_strict_unimodal`, `d0_lipschitz`: unimodality and `128 / n^2` smoothness of `d₀`.
 * `dobrushin_P0_le`: Dobrushin contraction `θ(P₀) ≤ 125 / 128` for `n = m + 1 ≥ 4`.
-* `log_cap_ge_dual`: exact certified AM–GM Sinkhorn dual lower bound used for `n ≤ 13`.
+* `log_cap_ge_dual`: the AM–GM Sinkhorn dual lower bound for the capacity.
 -/
 
 open Finset BigOperators Matrix
@@ -60,7 +60,7 @@ noncomputable def capObj {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (v : Fin n �
 noncomputable def cap {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℝ :=
   sInf { y : ℝ | ∃ v : Fin n → ℝ, (∀ i, 0 < v i) ∧ y = capObj A v }
 
-/-- Certified AM–GM dual lower bound: for ANY doubly stochastic `Q` with `Q i j > 0` (or `≥ 0`)
+/-- AM–GM dual lower bound: for any doubly stochastic `Q` with `Q i j > 0` (or `≥ 0`)
 and any positive matrix `A` and positive vector `v`,
 `∑_{i, j} Q_{i,j} * log(A_{i,j} / Q_{i,j}) ≤ log(capObj A v)`. -/
 theorem log_capObj_ge_dual {n : ℕ} {A Q : Matrix (Fin n) (Fin n) ℝ}
@@ -339,7 +339,7 @@ theorem sum_d_le_two {m : ℕ} (π : Equiv.Perm (Fin m)) {d : Fin (m + 1) → �
   set S := ∑ j : Fin (m + 1), d j
   have hM_pos : 0 < M := hd.1 i₁
   have hS_pos : 0 < S := Finset.sum_pos (fun j _ => hd.1 j) Finset.univ_nonempty
-  -- Layer-cake lower bound for EVERY K : ℕ: ∑_j T(π)_{i₁, j} * d_j ≥ (K + 1) * S - K * (K + 2) * M
+  -- Layer-cake lower bound for every K : ℕ: ∑_j T(π)_{i₁, j} * d_j ≥ (K + 1) * S - K * (K + 2) * M
   have hlayer : ∀ K : ℕ,
       ((K : ℝ) + 1) * S - (K : ℝ) * ((K : ℝ) + 2) * M ≤
         ∑ j : Fin (m + 1), toeplitzMatrix π i₁ j * d j := by

@@ -20,11 +20,10 @@ import ToeplitzPerm.Ball10Part15
 /-!
 # In-Kernel Verification of OEIS A374140 for `n = 10`
 
-Same method as `SmallCases.lean` (analytic Δ-ball elimination via Theorem A(2) + Gurvits,
-then exact in-kernel Ryser permanents for every permutation inside the ball), with an
+Same method as `SmallCases.lean`: analytic Δ-ball elimination via Theorem 1.2(b) and Gurvits'
+inequality, then exact in-kernel Ryser permanents for every permutation inside the ball, with an
 `n`-specialized allocation-free Ryser evaluator. The ball is given as explicit literal blocks
 (`Ball10Data.lean`) whose concatenation is proved equal to `permsInBall` by one kernel evaluation.
-Zero `sorry`, zero `native_decide`, axioms `[propext, Classical.choice, Quot.sound]` only.
 -/
 
 open Finset BigOperators Matrix
@@ -1226,7 +1225,7 @@ theorem ball10_all : (permsInBall 9 49).all (ryser10LeCheck 514651043730) = true
   exact List.all_eq_true.mp (key blk hblk) l hl
 
 set_option maxHeartbeats 4000000 in
-/-- **In-kernel proof of `OEIS_A374140_At 10`** (zero `native_decide`, zero `sorry`). -/
+/-- `OEIS_A374140_At 10`, checked in the kernel. -/
 theorem oeis_a374140_at_10 : OEIS_A374140_At 10 := by
   let dq : Fin 10 → ℝ := ![120655/1000000, 148322/1000000, 181864/1000000, 216456/1000000, 240198/1000000, 240198/1000000, 216456/1000000, 181864/1000000, 148322/1000000, 120655/1000000]
   refine oeis_at_of_ballCheck_gen (m := 9) (by omega) 49 dq ?_ ?_ ?_ ?_ ?_ (ryser10LeCheck 514651043730)

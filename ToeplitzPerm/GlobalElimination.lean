@@ -2,25 +2,25 @@ import ToeplitzPerm.CapacityTheorem
 import ToeplitzPerm.SwitchingContraction
 
 /-!
-# Spectral Bounds, Global Regime Elimination (Theorem B), and Exact Linear Drift (Theorem C)
+# Spectral Bounds, Global Regime Elimination (Theorem 1.4), and the Linear Drift for Theorem 1.5
 
-We formalize Section 4 and the algebraic core of Section 7 with zero `sorry` and zero custom
-`axiom` declarations (classical theorems `HLP371` and `EgorychevFalikman` are passed as explicit
-`Prop` hypotheses):
+This file formalizes Section 4 and the algebraic core of Section 7 of the paper. The classical
+theorems `HLP371` and `EgorychevFalikman` enter here as explicit `Prop` hypotheses; they are
+proved in `HLP371.lean` and `VanDerWaerden.lean`.
 * `eigval_abs_le_dobrushin`: for any column-stochastic matrix `P` with `colTV P j k ≤ θ`,
   every real eigenvalue `λ` on `1^⊥` satisfies `|λ| ≤ θ`.
 * `abs_diff_cnd`: conditional negative semidefiniteness of `|i - j|` on `1^⊥`:
   `∑_{i, j} x_i x_j |i - j| = -2 * ∑_k (∑_{i ≤ k} x_i)^2 ≤ 0`.
 * `P0_quadForm_le_on_orth_d0`: for every `y ⊥ d₀`, `yᵀ P₀ y ≤ (64 / n^2) * ‖y‖₂²`.
 * `neg_log_one_sub_le_linear`: `-Real.log (1 - x) ≤ (-Real.log (1 - θ) / θ) * x` on `[0, θ]`.
-* `log_128_div_3_lt`: certified rational proof that `Real.log (128 / 3) < 125 / 32`.
+* `log_128_div_3_lt`: a rational proof that `Real.log (128 / 3) < 125 / 32`.
 * `prod_inv_one_sub_le_exp8`: for `|λ_k| ≤ 125 / 128` and `∑ |λ_k| ≤ 2`,
   `∏ k, (1 - |λ_k|)⁻¹ ≤ Real.exp 8`.
-* `global_regime_elimination` (Theorem B(3)): for `m ≥ 1`, given `HLP371 m`, `EgorychevFalikman`,
+* `global_regime_elimination` (Theorem 1.4(c)): for `m ≥ 1`, given `HLP371 m`, `EgorychevFalikman`,
   and the Wick–AM–GM bound `perm(P₀) ≤ exp 8 * (n! / n^n)`, every permutation `π` with
-  `16 * (m + 1)^2 < Δ(π)` strictly satisfies `perm(T₀) < perm(T(π))`.
-* `abel_sum_toeplitz_drift` & `linear_drift_ge`: exact Theorem C linear-drift lower bound
-  `∑_{i, j} d₀_i d₀_j (T(π)_{i,j} - T₀_{i,j}) ≥ Δ(π) / (2 * m^2)` (zero external hypotheses!).
+  `16 * (m + 1)^2 < Δ(π)` satisfies `perm(T₀) < perm(T(π))`.
+* `abel_sum_toeplitz_drift`, `linear_drift_ge`: the linear drift lower bound used for Theorem 1.5,
+  `∑_{i, j} d₀_i d₀_j (T(π)_{i,j} - T₀_{i,j}) ≥ Δ(π) / (2 * m^2)`.
 -/
 
 open Finset BigOperators Matrix
@@ -209,7 +209,7 @@ theorem abs_diff_cnd {n : ℕ} {x : Fin n → ℝ} (hx : ∑ i, x i = 0) :
 
 /-- Quadratic form upper bound on `P₀` for every vector `y ⊥ d₀` (Section 4):
 `yᵀ P₀ y ≤ (64 / n^2) * ∑_i y_i^2`.
-By Courant–Fischer, this implies at most ONE eigenvalue of `P₀` on `1^⊥` can exceed `64 / n^2`. -/
+By Courant–Fischer, this implies at most one eigenvalue of `P₀` on `1^⊥` can exceed `64 / n^2`. -/
 theorem P0_quadForm_le_on_orth_d0 {m : ℕ} (hm : 1 ≤ m) {d0 : Fin (m + 1) → ℝ}
     (hd0 : IsSinkhornScaling (T0 m) d0) {y : Fin (m + 1) → ℝ}
     (horth : ∑ i : Fin (m + 1), d0 i * y i = 0) :
@@ -286,8 +286,8 @@ theorem neg_log_one_sub_le_linear {θ x : ℝ} (hθ0 : 0 < θ) (hθ1 : θ < 1)
     unfold t; ring
   linarith
 
-/-- Certified elementary numerical bound: `Real.log (128 / 3) < 125 / 32`.
-Proved using only `Real.add_one_le_exp` and 6 squaring steps (zero numerical axioms). -/
+/-- Elementary numerical bound `Real.log (128 / 3) < 125 / 32`, proved from `Real.add_one_le_exp`
+with six squaring steps. -/
 theorem log_128_div_3_lt : Real.log (128 / 3 : ℝ) < 125 / 32 := by
   have h1 : (2173 / 2048 : ℝ) ≤ Real.exp (125 / 2048) := by
     have := Real.add_one_le_exp (125 / 2048 : ℝ)
@@ -320,7 +320,7 @@ theorem log_128_div_3_lt : Real.log (128 / 3 : ℝ) < 125 / 32 := by
   have hlog := Real.log_lt_log (by norm_num) hlt
   rwa [Real.log_exp] at hlog
 
-/-- Theorem B(2) spectral product bound:
+/-- Theorem 1.4(b) spectral product bound:
 for any real numbers `λ : Fin m → ℝ` satisfying `|λ k| ≤ 125 / 128` and `∑ k, |λ k| ≤ 2`,
 `∏ k, (1 - |λ k|)⁻¹ ≤ Real.exp 8`. -/
 theorem prod_inv_one_sub_le_exp8 {m : ℕ} {lam : Fin m → ℝ}
@@ -355,7 +355,7 @@ theorem prod_inv_one_sub_le_exp8 {m : ℕ} {lam : Fin m → ℝ}
     _ ≤ 4 * 2 := mul_le_mul hslope_le hsum (Finset.sum_nonneg (fun _ _ => abs_nonneg _)) (by norm_num)
     _ = 8 := by norm_num
 
-/-! ### 4. Theorem B(3): Global Regime Elimination (`Δ(π) > 16 n^2`) -/
+/-! ### 4. Theorem 1.4(c): Global Regime Elimination (`Δ(π) > 16 n^2`) -/
 
 /-- Egorychev–Falikman theorem (1981, van der Waerden permanent conjecture):
 every `n × n` doubly stochastic matrix `P` satisfies `perm(P) ≥ n! / n^n`. -/
@@ -363,7 +363,7 @@ def EgorychevFalikman (n : ℕ) : Prop :=
   ∀ P : Matrix (Fin n) (Fin n) ℝ, IsDoublyStochastic P →
     (Nat.factorial n : ℝ) / (n : ℝ) ^ n ≤ P.permanent
 
-/-- Theorem B(3) (Global Regime Elimination):
+/-- Theorem 1.4(c) (Global Regime Elimination):
 For any `m ≥ 1` (`n = m + 1`), assuming `HLP371 m`, `EgorychevFalikman (m + 1)`, and the
 Wick–AM–GM bound `perm(P₀) ≤ exp 8 * (n! / n^n)` (which holds for all `n ≥ 24` by
 `prod_inv_one_sub_le_exp8`), every permutation `π` with `16 * (m + 1)^2 < Δ(π)` satisfies
@@ -431,7 +431,7 @@ theorem global_regime_elimination {m : ℕ} (hm : 1 ≤ m)
     _ ≤ cap (toeplitzMatrix π) * (scaledMatrix (toeplitzMatrix π) d).permanent :=
         mul_le_mul_of_nonneg_left hEF_pi (le_of_lt hcap_pi_pos)
 
-/-! ### 5. Exact Abel Summation & Theorem C Linear Drift Lower Bound (0 External Hypotheses!) -/
+/-! ### 5. Abel Summation and the Linear Drift Lower Bound for Theorem 1.5 -/
 
 /-- Exact Abel summation for Toeplitz band weights against `(π d - d)`:
 for any `β : Fin m → ℝ`,
@@ -490,11 +490,11 @@ theorem abel_sum_toeplitz_drift {m : ℕ} (π : Equiv.Perm (Fin m)) (β : Fin m 
     simp only [f, h1, h2, ↓reduceDIte]
     exact mul_le_mul_of_nonneg_right (hgap k h2) (hF_nn (k + 1))
 
-/-- Theorem C Exact First-Order Linear Drift Lower Bound (Section 7, Lemma 7.1 Part 1 + Abel sum):
+/-- Linear drift lower bound used for Theorem 1.5 (Section 7: the first part of the proof of
+Lemma 7.1, followed by Abel summation).
 For every `m ≥ 1`, every `π : Equiv.Perm (Fin m)`, and any symmetric unimodal Sinkhorn scaling `d0`
-of `T0 m`, the exact linear capacity drift satisfies
-`(quadDisp π : ℝ) / (2 * (m : ℝ) ^ 2) ≤ ∑ i, ∑ j, d0 i * d0 j * (toeplitzMatrix π i j - T0 m i j)`.
-Proved with **zero** external hypotheses! -/
+of `T0 m`, the linear capacity drift satisfies
+`(quadDisp π : ℝ) / (2 * (m : ℝ) ^ 2) ≤ ∑ i, ∑ j, d0 i * d0 j * (toeplitzMatrix π i j - T0 m i j)`. -/
 theorem linear_drift_ge {m : ℕ} (hm : 1 ≤ m) (π : Equiv.Perm (Fin m))
     {d0 : Fin (m + 1) → ℝ} (hd0 : IsSinkhornScaling (T0 m) d0)
     (hsym : ∀ i : Fin (m + 1), d0 i = d0 (Fin.rev i)) :

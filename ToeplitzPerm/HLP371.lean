@@ -3,27 +3,27 @@ import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Finset.Card
 
 /-!
-# Complete From-Scratch Proof of Hardy–Littlewood–Pólya Theorem 371 (`HLP371`)
+# Proof of Hardy–Littlewood–Pólya Theorem 371 (`HLP371`)
 
-We prove `hlp371_proved : ∀ m : ℕ, HLP371 m` completely from first principles (zero `sorry`,
-zero custom axioms), eliminating the `HLP371` hypothesis from Theorems A(1), A(2), and B(3).
+We prove `hlp371_proved : ∀ m : ℕ, HLP371 m`, which removes the `HLP371` hypothesis from
+Theorems 1.2(a), 1.2(b), and 1.4(c).
 
-## Proof Strategy (L-shaped Hook Partition + Telescoping Layer-Cake)
-1. **Discrete Riesz–Sobolev for finite sets (`discrete_riesz_card_le`)**:
+## Proof strategy (L-shaped hook partition and telescoping layer-cake decomposition)
+1. Discrete Riesz–Sobolev bound for finite sets (`discrete_riesz_card_le`):
    Given finite sets `A, B, S ⊆ ℤ` with `|A| = p ≤ q = |B|` and `|S| = s`, enumerate `A` and `B`
    in increasing order as `a : Fin p ↪o ℤ` and `b : Fin q ↪o ℤ`. Partition `Fin p × Fin q` into
    `p` L-shaped hooks `H_k` (`k < p`) via the fiber map `κ(i, j) = min(i.1, q - 1 - j.1)`.
    Along each hook `H_k`, `(i, j) ↦ a i - b (q - 1 - j)` is strictly increasing (hence injective),
    so at most `min s (p + q - 1 - 2 * k)` pairs in `H_k` land in `S`.
-2. **Exact equality for spiral intervals (`spiralPrefix_riesz_card_eq`)**:
+2. Equality for spiral intervals (`spiralPrefix_riesz_card_eq`):
    For `spiralPrefix m p` and `spiralPrefix m q` (`1 ≤ p ≤ q ≤ m + 1`) and the symmetric interval
-   `Icc (-r : ℤ) r` (size `2 * r + 1`), every hook achieves the exact bound
+   `Icc (-r : ℤ) r` (size `2 * r + 1`), every hook attains the bound
    `min (2 * r + 1) (p + q - 1 - 2 * k)`.
-3. **Telescoping layer-cake decomposition**:
+3. Telescoping layer-cake decomposition:
    Any `f, g : Fin (m + 1) → ℝ≥0` decompose as nonnegative combinations of `m + 1` level-set
    indicators whose sizes match `spiralPrefix m (p + 1)` with identical weights, and
    `M - genToeplitz x0 a π` decomposes into `m` symmetric `0-1` kernels of sizes `2 * r + 1`.
-   Summing the indicator inequality proves `HLP371 m` unconditionally.
+   Summing the indicator inequality proves `HLP371 m`.
 -/
 
 open Finset BigOperators
@@ -236,7 +236,7 @@ lemma mem_spiralPrefix_iff {m p : ℕ} (hp1 : 1 ≤ p) (hpm : p ≤ m + 1) (i : 
   split_ifs <;> omega
 
 /-- Exact count of pairs `(i, j)` in `spiralPrefix m p × spiralPrefix m q` with `|i - j| ≤ r`
-when `1 ≤ p ≤ q ≤ m + 1`: equals the discrete Riesz–Sobolev upper bound! -/
+when `1 ≤ p ≤ q ≤ m + 1`: it equals the discrete Riesz–Sobolev upper bound. -/
 lemma spiralPrefix_riesz_card_eq {m p q : ℕ} (hp1 : 1 ≤ p) (hpq : p ≤ q) (hqm : q ≤ m + 1) (r : ℕ) :
     ((spiralPrefix m p ×ˢ spiralPrefix m q).filter
       (fun ij => natDist ij.1.1 ij.2.1 ≤ r)).card =
@@ -657,8 +657,7 @@ private lemma bilinear_layer_expand {n m : ℕ}
   ext ⟨i, j⟩
   simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and]
 
-/-- **Main Theorem (Hardy–Littlewood–Pólya Theorem 371, completely proved from scratch)**:
-For every `m : ℕ`, `HLP371 m` holds unconditionally with zero external hypotheses! -/
+/-- Hardy–Littlewood–Pólya Theorem 371: `HLP371 m` holds for every `m : ℕ`. -/
 theorem hlp371_proved (m : ℕ) : HLP371 m := by
   intro x0 a hx0 ha0 ha_mono π f g hf hg
   cases m with
@@ -843,15 +842,14 @@ theorem hlp371_proved (m : ℕ) : HLP371 m := by
       exact_mod_cast hind
     · exact mul_nonneg (mul_nonneg (layerWeight_nonneg hf p) (layerWeight_nonneg hg q)) (hcw_nn r)
 
-/-- **Unconditional Theorem A(1) (Capacity Minimization for General Sorted Toeplitz Matrices)**:
-No `HLP371` hypothesis needed! -/
+/-- Theorem 1.2(a) (capacity minimization for general sorted Toeplitz matrices), without the
+`HLP371` hypothesis. -/
 theorem cap_min_general_unconditional {m : ℕ} {x0 : ℝ} {a : Fin m → ℝ}
     (hx0 : 0 < x0) (ha0 : ∀ d, x0 ≤ a d) (ha_mono : Monotone a) (π : Equiv.Perm (Fin m)) :
     cap (genToeplitz x0 a 1) ≤ cap (genToeplitz x0 a π) :=
   cap_min_general (hlp371_proved m) hx0 ha0 ha_mono π
 
-/-- **Unconditional Theorem A(2) (Quantitative Capacity Lower Bound)**:
-No `HLP371` hypothesis needed! -/
+/-- Theorem 1.2(b) (quantitative capacity lower bound), without the `HLP371` hypothesis. -/
 theorem log_cap_ratio_ge_of_scaling {m : ℕ} (hm : 1 ≤ m)
     (π : Equiv.Perm (Fin m)) {d : Fin (m + 1) → ℝ}
     (hd : IsSinkhornScaling (toeplitzMatrix π) d) :

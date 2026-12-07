@@ -1,20 +1,20 @@
 import ToeplitzPerm.SinkhornPerturbation
 
 /-!
-# Uniform Submatrix Bounds and Dobrushin–Birkhoff Cofactor Contraction (Lemmas 6.1 & 6.2)
+# Uniform Submatrix Bounds and Dobrushin–Birkhoff Cofactor Contraction (Lemmas 6.2 and 6.3)
 
 For any positive symmetric doubly stochastic `n × n` matrix `P` satisfying `IsRegularDS P`
 (i.e. `(H1)–(H3)` with `B = 64`, `θ = 63/64`, density `≥ 7n/10` for entries `≥ 1/(64n)`):
 
-* **Submatrix representation**: `submat P r c := P.submatrix r c` for injective index maps
+* Submatrix representation: `submat P r c := P.submatrix r c` for injective index maps
   `r c : Fin k → Fin n`, so deleting `(a, b)` is definitionally
   `delRowCol (submat P r c) a b = submat P (r ∘ a.succAbove) (c ∘ b.succAbove)`.
-* **Lemma 6.1 (`crude_submatrix_bounds`)**: for any `(k + 1) × (k + 1)` submatrix `Q = submat P r c`
+* Lemma 6.2 (`crude_submatrix_bounds`): for any `(k + 1) × (k + 1)` submatrix `Q = submat P r c`
   with `s = n - (k + 1)` satisfying `10 * s ≤ n` and `100 ≤ n`:
   `(2 ^ 33 : ℝ)⁻¹ ≤ normCofactor Q a b ≤ 2 ^ 20`.
   Proved via two explicit combinatorial switching injections (`switchUp` and `switchDown`) and
   pigeonhole on `(H3)`.
-* **Lemma 6.2 (`cofactor_contraction_bound`, `normCofactor_sub_one_le`)**: with
+* Lemma 6.3 (`cofactor_contraction_bound`, `normCofactor_sub_one_le`): with
   `T' := 128 * (4 * Nat.log 2 n + 60)` and `T3 := 2 * T'`, for all `N0_threshold ≤ n` and all
   `0 ≤ s ≤ T' + 1`, every `(n - s) × (n - s)` submatrix `Q = submat P r c` satisfies:
   `normCofactor Q a b₁ / normCofactor Q a b₂ - 1 ≤ 2 ^ 22 * (s + 1) / n`,
@@ -59,7 +59,7 @@ lemma normCofactor_pos_of_pos {k : ℕ} {Q : Matrix (Fin (k + 1)) (Fin (k + 1)) 
     (hQ : ∀ i j, 0 < Q i j) (a b : Fin (k + 1)) : 0 < normCofactor Q a b :=
   div_pos (permanent_pos_of_pos (fun x y => hQ _ _)) (permanent_pos_of_pos hQ)
 
-/-! ### 2. Lemma 6.1: Uniform Crude Submatrix Cofactor Bounds -/
+/-! ### 2. Lemma 6.2: Uniform Crude Submatrix Cofactor Bounds -/
 
 /-- Helper: counting how many indices in `Fin m` map via an injection `f : Fin m → Fin n` into a
 subset `S ⊆ Finset.univ` of size at least `c`: at least `c - (n - m)` indices hit `S`. -/
@@ -247,7 +247,7 @@ private lemma switchDown_prod {k : ℕ} (Q : Matrix (Fin (k + 1)) (Fin (k + 1)) 
     rw [switchDown_apply_other a b τ hτ x₂ z hx₂ hz1 hz2]
   rw [hL, hR]; ring
 
-/-- **Lemma 6.1 (Uniform Crude Submatrix Bounds)**:
+/-- Lemma 6.2 (Uniform Crude Submatrix Bounds):
 For any `P` satisfying `IsRegularDS P` with `100 ≤ n` and any `(k + 1) × (k + 1)` submatrix
 `Q = submat P r c` (`r, c` injective, `s = n - (k + 1)`, `10 * s ≤ n`):
 `(2 ^ 33 : ℝ)⁻¹ ≤ normCofactor Q a b ≤ 2 ^ 20`. -/
@@ -646,7 +646,7 @@ theorem crude_submatrix_bounds {n k : ℕ} (hn : 100 ≤ n) {P : Matrix (Fin n) 
     linarith
   exact ⟨hlb, hub⟩
 
-/-! ### 3. Lemma 6.2: Dobrushin–Birkhoff Cofactor Contraction -/
+/-! ### 3. Lemma 6.3: Dobrushin–Birkhoff Cofactor Contraction -/
 
 /-- Contraction depth parameter `T'(n) = 128 * (4 * Nat.log 2 n + 60)`. -/
 def depthT' (n : ℕ) : ℕ := 128 * (4 * Nat.log 2 n + 60)
@@ -753,7 +753,7 @@ private lemma one_step_cofactor_contraction {n k : ℕ} (hn : N0_threshold ≤ n
     let k' : Fin (k + 1) := succAboveInv b₂ b₁ hjne.symm
     let m : Fin (k + 1) → ℝ := fun x => normCofactor (delRowCol Q a b₂) x k'
     have hm_pos : ∀ x, 0 < m x := fun x => normCofactor_pos_of_pos (fun x' y' => hQ_pos _ _) x k'
-    -- By hnext + transpose symmetry, m x₁ / m x₂ ≤ 1 + u for all x₁, x₂!
+    -- By hnext and transpose symmetry, m x₁ / m x₂ ≤ 1 + u for all x₁, x₂.
     have hm_ratio : ∀ x₁ x₂ : Fin (k + 1), m x₁ / m x₂ ≤ 1 + u := by
       intro x₁ x₂
       have htr : m x₁ / m x₂ =
@@ -947,7 +947,7 @@ private lemma cofactor_contraction_induction {n : ℕ} (hn : N0_threshold ≤ n)
       dsimp [u]; rw [hs_succ]; push_cast; rw [pow_succ]; ring
     linarith
 
-/-- **Lemma 6.2 (Cofactor Contraction Bound)**:
+/-- Lemma 6.3 (Cofactor Contraction Bound):
 For any `P` satisfying `IsRegularDS P` with `N0_threshold ≤ n`, any `(k + 1) × (k + 1)` submatrix
 `Q = submat P r c` (`r, c` injective, `s = n - (k + 1) ≤ depthT' n + 1`):
 1. Column cofactor ratio: `normCofactor Q a b₁ / normCofactor Q a b₂ ≤ 1 + 2^22 * (s + 1) / n`,
@@ -1090,7 +1090,7 @@ theorem cofactor_contraction_bound {n k : ℕ} (hn : N0_threshold ≤ n)
     exact ⟨hlo_final, hhi_final⟩
   exact ⟨h1, h2, h3⟩
 
-/-- **Corollary at `s = 0` (`normCofactor_sub_one_le`)**:
+/-- Corollary at `s = 0` (`normCofactor_sub_one_le`):
 For any `P` satisfying `IsRegularDS P` with `N0_threshold ≤ m + 1`, every normalized cofactor satisfies
 `|normCofactor P i j - 1| ≤ 2 ^ 22 / (m + 1)`. -/
 theorem normCofactor_sub_one_le {m : ℕ} (hm : N0_threshold ≤ m + 1)

@@ -1,6 +1,6 @@
 import ToeplitzPerm.Ball10Data
 
-/-! In-kernel Ryser checks for `n = 10`, literal blocks 37–73. Zero `native_decide`. -/
+/-! In-kernel Ryser checks for `n = 10`, literal blocks 37–73. -/
 
 namespace ToeplitzPerm
 

@@ -3,21 +3,19 @@ import ToeplitzPerm.SinkhornExistence
 import ToeplitzPerm.VanDerWaerden
 
 /-!
-# In-Kernel Machine Verification of OEIS A374140 for Small Sizes (`n = 5, 6, 7, 8`)
+# In-Kernel Verification of OEIS A374140 for Small Sizes (`n = 5, 6, 7, 8`)
 
-We verify `OEIS_A374140_At n` completely inside the Lean 4 kernel (ZERO `sorry`, ZERO custom
-axioms, ZERO `native_decide`, depending ONLY on `[propext, Classical.choice, Quot.sound]`)
-by combining:
-1. **Verified Binary-Tree Ryser Permanent (`ryserToeplitzNat`)**: pure `ℕ` inclusion–exclusion
-   evaluating `((toeplitzMatrixNat π).permanent : ℤ)` in `O(n · 2^n)` kernel operations.
-2. **Certified Rational Sinkhorn Capacity Lower Bound (`cap_T0_ge_of_approx`)**: a 15-line
-   proof from `Real.add_one_le_exp` certifying `cap (T0 m)` from a single rational vector `dq`.
-3. **Unconditional Δ-Ball Elimination (`perm_gt_T0_of_ball`)**: combining
-   `log_cap_ratio_ge_unconditional` (Theorem A(2)), `gurvits_perm_ge_cap` (Gurvits 2008), and
-   `cap_T0_ge_of_approx` to eliminate ALL permutations outside `2 * Δ(π) ≤ B` analytically.
-4. **Verified Pruned Δ-Ball Enumeration (`permsInBall`)**: generating every permutation with
-   `2 * Δ(π) ≤ B` and verifying `(T0Nat m).permanent ≤ (toeplitzMatrixNat π).permanent`
-   inside the Lean 4 kernel via `decide`.
+We prove `OEIS_A374140_At n` for `n = 5, 6, 7, 8` inside the Lean kernel, without
+`native_decide`, by combining:
+1. A Ryser permanent evaluator (`ryserToeplitzNat`): `ℕ`-valued inclusion–exclusion computing
+   `((toeplitzMatrixNat π).permanent : ℤ)` in `O(n · 2^n)` kernel operations.
+2. A rational lower bound for the capacity (`cap_T0_ge_of_approx`): a short proof from
+   `Real.add_one_le_exp` that bounds `cap (T0 m)` below using one rational vector `dq`.
+3. Analytic Δ-ball elimination (`perm_gt_T0_of_ball`): combining
+   `log_cap_ratio_ge_unconditional` (Theorem 1.2(b)), `gurvits_perm_ge_cap` (Gurvits 2008), and
+   `cap_T0_ge_of_approx` to exclude every permutation outside `2 * Δ(π) ≤ B`.
+4. Enumeration of the Δ-ball (`permsInBall`): every permutation with `2 * Δ(π) ≤ B` is generated,
+   and `(T0Nat m).permanent ≤ (toeplitzMatrixNat π).permanent` is checked in the kernel by `decide`.
 -/
 
 open Finset BigOperators Matrix
@@ -177,7 +175,7 @@ theorem ryserPermMat_eq_permanent {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) :
     show A i (f i) = A (e.symm (e i)) (e i)
     rw [e.symm_apply_apply]; rfl
 
-/-! ### 2. Fast Pure-`ℕ` Binary-Tree Ryser Evaluator for Toeplitz Matrices -/
+/-! ### 2. `ℕ`-Valued Binary-Tree Ryser Evaluator for Toeplitz Matrices -/
 
 /-- Entry `(i, j)` of the Toeplitz matrix encoded by 0-indexed off-diagonal list `w`
 (representing `π(d) = w[d] + 1`). -/
@@ -194,7 +192,7 @@ def listProdNat : List ℕ → ℕ
   | [] => 1
   | a :: l => a * listProdNat l
 
-/-- Binary-tree Ryser traversal returning `(posSum, negSum) : ℕ × ℕ` in pure GMP `ℕ` arithmetic! -/
+/-- Binary-tree Ryser traversal returning `(posSum, negSum) : ℕ × ℕ`, using only `ℕ` arithmetic. -/
 def ryserTreeNat (w : List ℕ) : ℕ → Bool → List ℕ → ℕ × ℕ
   | 0, signPos, rs =>
     let p := listProdNat rs
@@ -394,7 +392,7 @@ theorem ryserToeplitzFast_eq_permanent {m : ℕ} (π : Equiv.Perm (Fin m)) :
   apply Finset.sum_congr rfl; intro j _
   exact hentry i j
 
-/-! ### 2b. Zero-Duplication Pure-`ℕ` Kernel Evaluators (`ryserColsNat` & `ryserCol8Nat`) -/
+/-! ### 2b. `ℕ`-Valued Kernel Evaluators without Duplicated Work (`ryserColsNat`, `ryserCol8Nat`) -/
 
 /-- Elementwise addition of two `List ℕ` vectors. -/
 def addVec : List ℕ → List ℕ → List ℕ
@@ -411,8 +409,8 @@ def mkCols (w : List ℕ) (n : ℕ) : ℕ → List (List ℕ)
   | 0 => []
   | j + 1 => mkCol w j 0 n :: mkCols w n j
 
-/-- Single-`ℕ`-returning Ryser traversal (zero `Prod` duplication in call-by-name kernel reduction,
-100% GMP `ℕ` arithmetic). -/
+/-- Ryser traversal returning a single `ℕ`, which avoids duplicating `Prod` components under
+call-by-name kernel reduction. -/
 def ryserColsNat (wantPos : Bool) : List (List ℕ) → Bool → List ℕ → ℕ
   | [], signPos, rs => if signPos == wantPos then listProdNat rs else 0
   | [col], signPos, rs =>
@@ -478,7 +476,7 @@ private lemma ryserLeCheck_sound (n p0 : ℕ) (w : List ℕ)
   have hnat := of_decide_eq_true h
   omega
 
-/-- Zero-list-allocation 8-entry column for `n = 8` in-kernel Ryser verification. -/
+/-- 8-entry column, without list allocation, for the `n = 8` kernel Ryser check. -/
 structure Col8 where
   c0 : ℕ
   c1 : ℕ
@@ -515,7 +513,7 @@ def ryser8ColsFast (w : List ℕ) : List Col8 :=
     ⟨d1, 1, d1, d2, d3, d4, d5, d6⟩,
     ⟨1, d1, d2, d3, d4, d5, d6, d7⟩ ]
 
-/-- Zero-allocation single-`ℕ` Ryser traversal specialized to `n = 8`. -/
+/-- Allocation-free Ryser traversal returning a single `ℕ`, specialized to `n = 8`. -/
 def ryserCol8Nat (wantPos : Bool) : List Col8 → Bool → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
   | [], signPos, r0, r1, r2, r3, r4, r5, r6, r7 =>
     if signPos == wantPos then r0 * r1 * r2 * r3 * r4 * r5 * r6 * r7 else 0
@@ -593,7 +591,7 @@ private lemma ryser8LeCheck_sound (p0 : ℕ) (w : List ℕ)
   have hnat := of_decide_eq_true h
   omega
 
-/-! ### 3. Certified Rational Sinkhorn Lower Bound & Analytic Δ-Ball Elimination -/
+/-! ### 3. Rational Capacity Lower Bound and Analytic Δ-Ball Elimination -/
 
 private lemma exp_ge_one_add_div_pow16 {t : ℝ} (ht : 0 ≤ t) :
     (1 + t / 16) ^ 16 ≤ Real.exp t := by
@@ -611,8 +609,8 @@ private lemma exp_four_ge_sixteen : (16 : ℝ) ≤ Real.exp 4 := by
   norm_num at h2
   exact h2
 
-/-- **15-Line Certified Rational Sinkhorn Capacity Lower Bound**:
-Given ANY positive vector `dq` for `T0 m` (`m ≥ 1`) satisfying `(2*m)⁻¹ ≥ dq i / 16` and
+/-- Rational lower bound for the capacity of `T0 m`:
+given any positive vector `dq` for `T0 m` (`m ≥ 1`) satisfying `(2*m)⁻¹ ≥ dq i / 16` and
 `8 / (m + 1) ≤ dq i * 16`, let `s i = dq i * ∑ j, T0 m i j * dq j` and
 `margin = ∑ i, (s i - 1) - 8 * ∑ i, |s i - 1|`. Then
 `cap (T0 m) ≥ (∏ i, (dq i ^ 2)⁻¹) * Real.exp margin`. -/
@@ -729,9 +727,9 @@ theorem cap_T0_ge_of_approx {m : ℕ} (hm : 1 ≤ m) (dq : Fin (m + 1) → ℝ)
   exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hsum_v)
     (Finset.prod_nonneg (fun i _ => inv_nonneg.mpr (sq_nonneg _)))
 
-/-- **Analytic Δ-Ball Elimination**:
-Using `cap_T0_ge_of_approx`, `log_cap_ratio_ge_unconditional`, and `gurvits_perm_ge_cap`,
-any `π` with `B < 2 * quadDisp π` is strictly eliminated whenever the rational bound holds! -/
+/-- Analytic Δ-ball elimination: using `cap_T0_ge_of_approx`, `log_cap_ratio_ge_unconditional`,
+and `gurvits_perm_ge_cap`, every `π` with `B < 2 * quadDisp π` satisfies the strict inequality
+whenever the rational bound holds. -/
 theorem perm_gt_T0_of_ball {m : ℕ} (hm : 1 ≤ m) (B : ℕ) (dq : Fin (m + 1) → ℝ)
     (hdq_pos : ∀ i, 0 < dq i)
     (hlo : ∀ i, dq i / 16 ≤ (2 * (m : ℝ))⁻¹)
@@ -978,7 +976,7 @@ theorem T0Nat_perm_8 : (T0Nat 8).permanent = 102176977 := by
       (ryserCol8Nat false (ryser8ColsFast (List.range 7)) true 0 0 0 0 0 0 0 0 : ℤ)) = 102176977 := by decide
   exact Int.ofNat.inj (h.trans hr)
 
-/-- **In-kernel proof of `OEIS_A374140_At 5`** (zero `native_decide`, zero `sorry`). -/
+/-- `OEIS_A374140_At 5`, checked in the kernel. -/
 theorem oeis_a374140_at_5 : OEIS_A374140_At 5 := by
   let dq : Fin 5 → ℝ := ![267893/1000000, 377906/1000000, 440868/1000000, 377906/1000000, 267893/1000000]
   refine oeis_at_of_ballCheck_gen (m := 4) (by omega) 6 dq ?_ ?_ ?_ ?_ ?_ (ryserLeCheck 5 2083)
@@ -995,7 +993,7 @@ theorem oeis_a374140_at_5 : OEIS_A374140_At 5 := by
       Fin.ext_iff, Fin.val_zero, Fin.val_succ, Matrix.cons_val_zero, Matrix.cons_val_succ]
     norm_num
 
-/-- **In-kernel proof of `OEIS_A374140_At 6`** (zero `native_decide`, zero `sorry`). -/
+/-- `OEIS_A374140_At 6`, checked in the kernel. -/
 theorem oeis_a374140_at_6 : OEIS_A374140_At 6 := by
   let dq : Fin 6 → ℝ := ![216211/1000000, 296372/1000000, 369199/1000000, 369199/1000000, 296372/1000000, 216211/1000000]
   refine oeis_at_of_ballCheck_gen (m := 5) (by omega) 11 dq ?_ ?_ ?_ ?_ ?_ (ryserLeCheck 6 55482)
@@ -1016,7 +1014,7 @@ set_option maxHeartbeats 800000 in
 private lemma ballCheck_7 : (permsInBall 6 18).all (ryserLeCheck 7 2063149) = true := by decide
 
 set_option maxHeartbeats 400000 in
-/-- **In-kernel proof of `OEIS_A374140_At 7`** (zero `native_decide`, zero `sorry`). -/
+/-- `OEIS_A374140_At 7`, checked in the kernel. -/
 theorem oeis_a374140_at_7 : OEIS_A374140_At 7 := by
   let dq : Fin 7 → ℝ := ![180755/1000000, 239860/1000000, 303904/1000000, 334828/1000000, 303904/1000000, 239860/1000000, 180755/1000000]
   refine oeis_at_of_ballCheck_gen (m := 6) (by omega) 18 dq ?_ ?_ ?_ ?_ ?_ (ryserLeCheck 7 2063149)
@@ -1179,7 +1177,7 @@ private lemma ballCheckHead_7_5 : ballCheckHead 7 27 (ryser8LeCheck 102176977) 5
 private lemma ballCheckHead_7_6 : ballCheckHead 7 27 (ryser8LeCheck 102176977) 6 = true := by decide
 
 set_option maxHeartbeats 600000 in
-/-- **In-kernel proof of `OEIS_A374140_At 8`** (zero `native_decide`, zero `sorry`). -/
+/-- `OEIS_A374140_At 8`, checked in the kernel. -/
 theorem oeis_a374140_at_8 : OEIS_A374140_At 8 := by
   let dq : Fin 8 → ℝ := ![155103/1000000, 199821/1000000, 251972/1000000, 291994/1000000, 291994/1000000, 251972/1000000, 199821/1000000, 155103/1000000]
   have hball8 : (permsInBall 7 27).all (ryser8LeCheck 102176977) = true := by
@@ -1208,8 +1206,7 @@ theorem oeis_a374140_at_8 : OEIS_A374140_At 8 := by
       Fin.ext_iff, Fin.val_zero, Fin.val_succ, Matrix.cons_val_zero, Matrix.cons_val_succ]
     norm_num
 
-/-- **Combined Small-Sizes Theorem**:
-OEIS A374140 holds unconditionally for ALL `1 ≤ n ≤ 8` (100% kernel-verified, zero `native_decide`). -/
+/-- OEIS A374140 for all `1 ≤ n ≤ 8`. -/
 theorem oeis_a374140_small_n : ∀ n : ℕ, 1 ≤ n → n ≤ 8 → OEIS_A374140_At n := by
   intro n h1 h8
   interval_cases n

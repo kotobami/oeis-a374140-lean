@@ -33,7 +33,7 @@ def gen_chunks(n):
         mod = f"Ball{n}Part{fi}"
         L = ["import ToeplitzPerm.SmallCasesExt", "",
              f"/-! In-kernel Ryser checks for `n = {n}`: blocks {ks[0]}–{ks[-1]} of the Δ-ball `2Δ ≤ {B}`",
-             f"(block size {s}; {size} permutations in total). Zero `native_decide`. -/", "",
+             f"(block size {s}; {size} permutations in total). -/", "",
              "namespace ToeplitzPerm", ""]
         for k in ks:
             L += ["set_option maxRecDepth 200000 in", "set_option maxHeartbeats 0 in",
@@ -51,10 +51,9 @@ def gen_assembly(info):
     L += ["", "/-!",
           f"# In-Kernel Verification of OEIS A374140 for `n = {n}`",
           "",
-          "Same method as `SmallCases.lean` (analytic Δ-ball elimination via Theorem A(2) + Gurvits,",
-          "then exact in-kernel Ryser permanents for every permutation inside the ball), with",
+          "Same method as `SmallCases.lean`: analytic Δ-ball elimination via Theorem 1.2(b) and Gurvits'",
+          "inequality, then exact in-kernel Ryser permanents for every permutation inside the ball, with",
           "`n`-specialized allocation-free Ryser evaluators and balanced block splitting.",
-          "Zero `sorry`, zero `native_decide`, axioms `[propext, Classical.choice, Quot.sound]` only.",
           "-/", "", "open Finset BigOperators Matrix", "", "namespace ToeplitzPerm", ""]
     if True:
         c = CFG[n]; m = n - 1; B = c['B']; s = c['s']; size, K, mods = info[n]
@@ -77,7 +76,7 @@ def gen_assembly(info):
         L.append("")
         dq = ", ".join(f"{x}/1000000" for x in c['dq'])
         L += [f"set_option maxHeartbeats 4000000 in",
-              f"/-- **In-kernel proof of `OEIS_A374140_At {n}`** (zero `native_decide`, zero `sorry`). -/",
+              f"/-- `OEIS_A374140_At {n}`, checked in the kernel. -/",
               f"theorem oeis_a374140_at_{n} : OEIS_A374140_At {n} := by",
               f"  let dq : Fin {n} → ℝ := ![{dq}]",
               f"  refine oeis_at_of_ballCheck_gen (m := {m}) (by omega) {B} dq ?_ ?_ ?_ ?_ ?_ (ryser{n}LeCheck {c['p0']})",
@@ -97,7 +96,7 @@ def gen_assembly(info):
     open(f"ToeplitzPerm/SmallCases{n}.lean", "w").write("\n".join(L) + "\n")
   L = ["import ToeplitzPerm.SmallCases9", "import ToeplitzPerm.SmallCases10", "", "namespace ToeplitzPerm", ""]
   if True:
-    L += ["/-- **Small sizes up to 10**: OEIS A374140 holds for all `1 ≤ n ≤ 10` (kernel-verified). -/",
+    L += ["/-- OEIS A374140 for all `1 ≤ n ≤ 10`. -/",
           "theorem oeis_a374140_small_n_le_10 : ∀ n : ℕ, 1 ≤ n → n ≤ 10 → OEIS_A374140_At n := by",
           "  intro n h1 h10",
           "  rcases Nat.lt_or_ge n 9 with h | h",

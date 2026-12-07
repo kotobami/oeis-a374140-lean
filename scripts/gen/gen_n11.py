@@ -45,7 +45,7 @@ ext = ["import ToeplitzPerm.SmallCasesExt", "",
        "/-!", "# 11-Column Ryser Evaluator for In-Kernel Verification at `n = 11`", "",
        "Same construction as `SmallCasesExt.lean` for `n = 9, 10`, plus `chunkList`, the explicit",
        "list behind `ballChunk`, so that a large prefix chunk can be split into small kernel checks.",
-       "No `sorry`, no `native_decide`, no new axioms.", "-/", "",
+       "-/", "",
        "open Finset BigOperators Matrix", "", "namespace ToeplitzPerm", "",
        "/-- The permutations checked by `ballChunk m B check pre`. -/",
        "def chunkList (m B : ℕ) (pre : List ℕ) : List (List ℕ) :=",
@@ -65,7 +65,7 @@ def lit(l): return "[" + ", ".join(map(str, l)) + "]"
 for fi in range(F):
     L = ["import ToeplitzPerm.SmallCasesExt11", "",
          f"/-! In-kernel Ryser checks for `n = {n}` (Δ-ball `2Δ ≤ {B}`, length-{t} prefixes, file {fi} of {F}).",
-         f"Chunks with more than {SUB} permutations are split into sub-blocks. Zero `native_decide`. -/", "",
+         f"Chunks with more than {SUB} permutations are split into sub-blocks. -/", "",
          "namespace ToeplitzPerm", ""]
     for k in [k for k in range(K) if owner[k] == fi]:
         L += ["set_option maxRecDepth 200000 in", "set_option maxHeartbeats 0 in"]
@@ -97,11 +97,12 @@ zeros = " ".join(["0"] * n)
 dqs = ", ".join(f"{x}/1000000" for x in dq)
 S = ["import ToeplitzPerm.SmallCasesExt11"] + [f"import ToeplitzPerm.{x}" for x in mods]
 S += ["", "/-!", f"# In-Kernel Verification of OEIS A374140 for `n = {n}`", "",
-      "Analytic Δ-ball elimination (Theorem A(2) + Gurvits) outside `2Δ ≤ 62`, then exact in-kernel",
-      f"Ryser permanents for all 109,437 permutations inside, split into {K:,} length-4 prefix chunks",
-      "(`ballCheck_of_chunks`, `all_of_chunks` from `SmallCasesExt.lean`). Chunks with more than 8",
-      "completions are split further into sub-blocks of 8 (`chunkList`, `SmallCasesExt11.lean`).",
-      "Zero `sorry`, zero `native_decide`, axioms `[propext, Classical.choice, Quot.sound]` only.", "-/", "",
+      "Analytic Δ-ball elimination (Theorem 1.2(b) and Gurvits' inequality) outside `2Δ ≤ 62`, then",
+      f"exact in-kernel Ryser permanents for all 109,437 permutations inside, split into {K:,}",
+      "length-4 prefix chunks (`ballCheck_of_chunks`, `all_of_chunks` from `SmallCasesExt.lean`).",
+      "Chunks with more than 8 completions are split further into sub-blocks of 8 (`chunkList`,",
+      "`SmallCasesExt11.lean`).",
+      "-/", "",
       "open Finset BigOperators Matrix", "", "namespace ToeplitzPerm", "",
       "set_option maxRecDepth 200000 in",
       f"/-- Exact permanent of `T₀` for `n = {n}`: `{p0}`. -/",
@@ -120,7 +121,7 @@ for k in range(K):
     S.append(f"      · exact ball{n}_pre_{k}")
 S += ["    )", "  exact List.all_eq_true.mp h", "",
       "set_option maxHeartbeats 4000000 in",
-      f"/-- **In-kernel proof of `OEIS_A374140_At {n}`** (zero `native_decide`, zero `sorry`). -/",
+      f"/-- `OEIS_A374140_At {n}`, checked in the kernel. -/",
       f"theorem oeis_a374140_at_{n} : OEIS_A374140_At {n} := by",
       f"  let dq : Fin {n} → ℝ := ![{dqs}]",
       f"  refine oeis_at_of_ballCheck_gen (m := {m}) (by omega) {B} dq ?_ ?_ ?_ ?_ ?_ ({chk})",

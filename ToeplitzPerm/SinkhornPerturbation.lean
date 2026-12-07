@@ -2,15 +2,14 @@ import ToeplitzPerm.SinkhornExistence
 import ToeplitzPerm.WickBound
 
 /-!
-# Lemma 5.2: Quantitative Sinkhorn Perturbation & Segment Regularity in Regime 2
+# Lemma 5.2: Quantitative Sinkhorn Perturbation and Segment Regularity in Regime 2
 
-We prove every assertion of Lemma 5.2 (parts (i)–(vi)) completely unconditionally with explicit
-power-of-2 constants for all `n = m + 1 ≥ 2^66` and all `π : Equiv.Perm (Fin m)` with
-`1 ≤ quadDisp π ≤ 16 * n^2`.
+We prove parts (i)–(vi) of Lemma 5.2 with explicit power-of-2 constants for all
+`n = m + 1 ≥ 2^66` and all `π : Equiv.Perm (Fin m)` with `1 ≤ quadDisp π ≤ 16 * n^2`.
 
-To avoid fractional-exponent manipulation (`Real.rpow`), we introduce the algebraic roots
+To avoid fractional exponents (`Real.rpow`), we introduce the algebraic roots
 `a = Δ^(1/3)`, `b = n^(1/3)`, `s = √Δ`, `q = √n` satisfying `a^3 = Δ`, `b^3 = n`, `s^2 = Δ`,
-`q^2 = n`; every bound then reduces to elementary polynomial inequalities over `ℝ`.
+`q^2 = n`; every bound then reduces to polynomial inequalities over `ℝ`.
 -/
 
 open Finset BigOperators Matrix
@@ -258,7 +257,7 @@ private lemma toeplitz_sub_T0_apply {m : ℕ} (π : Equiv.Perm (Fin m)) (i j : F
   · simp [h]
   · simp only [h, ↓reduceDIte, Equiv.Perm.coe_one, id_eq]; ring
 
-/-- **Lemma 5.2(i)**: Entrywise, column `ℓ²`, Frobenius, and column `ℓ¹` bounds on `E`. -/
+/-- Lemma 5.2(i): Entrywise, column `ℓ²`, Frobenius, and column `ℓ¹` bounds on `E`. -/
 theorem lemma_5_2_i {m : ℕ} (hm : 1 ≤ m) (π : Equiv.Perm (Fin m))
     {d0 : Fin (m + 1) → ℝ} (hd0 : IsSinkhornScaling (T0 m) d0) :
     let n : ℝ := ((m + 1 : ℕ) : ℝ)
@@ -468,7 +467,7 @@ private lemma abel_perm_sum_abs_le {m : ℕ} (π : Equiv.Perm (Fin m)) (L : ℕ)
       _ ≤ W * S (L' + 1) + D * (quadDisp π : ℝ) :=
           add_le_add le_rfl (mul_le_mul_of_nonneg_left hsum_F_le hD)
 
-/-- **Lemma 5.2(ii)**: `ℓ∞` and `ℓ²` bounds on `ε = E · 1`. -/
+/-- Lemma 5.2(ii): `ℓ∞` and `ℓ²` bounds on `ε = E · 1`. -/
 theorem lemma_5_2_ii {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : Equiv.Perm (Fin m))
     (hΔ1 : 1 ≤ quadDisp π) (hΔ2 : quadDisp π ≤ 16 * ((m + 1 : ℕ) : ℤ) ^ 2)
     {d0 : Fin (m + 1) → ℝ} (hd0 : IsSinkhornScaling (T0 m) d0) :
@@ -866,7 +865,7 @@ lemma abs_exp_sub_one_le_two_mul {t : ℝ} (ht : |t| ≤ 1 / 2) :
   linarith
 
 set_option maxHeartbeats 800000 in
-/-- **Lemma 5.2(iii)**: `ℓ∞` and `ℓ²` bounds on `v_i = log(d_i / d₀_i)`. -/
+/-- Lemma 5.2(iii): `ℓ∞` and `ℓ²` bounds on `v_i = log(d_i / d₀_i)`. -/
 theorem lemma_5_2_iii {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : Equiv.Perm (Fin m))
     (hΔ1 : 1 ≤ quadDisp π) (hΔ2 : quadDisp π ≤ 16 * ((m + 1 : ℕ) : ℤ) ^ 2)
     {d0 d : Fin (m + 1) → ℝ} (hd0 : IsSinkhornScaling (T0 m) d0)
@@ -1347,7 +1346,7 @@ theorem lemma_5_2_iii {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : Equiv.Perm (
       have h2 := hnorm_add (fun i => rowPert d0 π i) (fun i => v i * rowPert d0 π i)
       have h3 := hnorm_add (fun i => ∑ j, pertE d0 π i j * v j) (fun i => ∑ j, ρ i j * Pt i j)
       linarith
-    -- 3/128 - (1/1024 + 1/1024 + 1/180) = 0.0234375 - 0.00750868 = 0.0159288 > 1/64 = 0.015625!
+    -- 3/128 - (1/1024 + 1/1024 + 1/180) = 0.0234375 - 0.00750868 = 0.0159288 > 1/64 = 0.015625.
     have hV_le : V ≤ 64 * Real.sqrt (∑ i, (rowPert d0 π i) ^ 2) := by linarith
     have hV2_le : V ^ 2 ≤ (64 * Real.sqrt (∑ i, (rowPert d0 π i) ^ 2)) ^ 2 :=
       pow_le_pow_left₀ hV_nn hV_le 2
@@ -1360,7 +1359,7 @@ theorem lemma_5_2_iii {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : Equiv.Perm (
 /-! ### 4. Lemma 5.2(iv)–(vi): Norms of `X`, Segment Regularity `(H1)–(H3)`, and Capacity Lower Bound -/
 
 set_option maxHeartbeats 800000 in
-/-- **Lemma 5.2(iv)**: Entrywise, column `ℓ²`, Frobenius, and column `ℓ¹` bounds on `X = P(π) - P₀`. -/
+/-- Lemma 5.2(iv): Entrywise, column `ℓ²`, Frobenius, and column `ℓ¹` bounds on `X = P(π) - P₀`. -/
 theorem lemma_5_2_iv {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : Equiv.Perm (Fin m))
     (hΔ1 : 1 ≤ quadDisp π) (hΔ2 : quadDisp π ≤ 16 * ((m + 1 : ℕ) : ℤ) ^ 2)
     {d0 d : Fin (m + 1) → ℝ} (hd0 : IsSinkhornScaling (T0 m) d0)
@@ -1490,7 +1489,7 @@ theorem lemma_5_2_iv {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : Equiv.Perm (F
           add_le_add (hE_inf i j) (mul_le_mul hv_sum hPt_ub (add_nonneg (hP0_nn i j) (abs_nonneg _)) (by positivity))
       _ ≤ 96 * s / n ^ 2 + 32 * s / n ^ 2 := add_le_add le_rfl hextra
       _ = 128 * s / n ^ 2 := by ring
-  -- 2. Column ℓ² bound: ∑_i X_{i,j}^2 ≤ (4096 * s / n^2)^2 (via weighted Cauchy–Schwarz!)
+  -- 2. Column ℓ² bound: ∑_i X_{i,j}^2 ≤ (4096 * s / n^2)^2 (via weighted Cauchy–Schwarz)
   have hX_col2 : ∀ j, ∑ i : Fin (m + 1), (matDiff d0 d π i j) ^ 2 ≤ (4096 * s / n ^ 2) ^ 2 := by
     intro j
     have hP0_col_sq : ∑ i : Fin (m + 1), scaledMatrix (T0 m) d0 i j ^ 2 ≤ 64 / n := by
@@ -1785,7 +1784,7 @@ def IsRegularDS {n : ℕ} (P : Matrix (Fin n) (Fin n) ℝ) : Prop :=
   (∀ j k, colTV P j k ≤ 251 / 256) ∧
   (∀ i, 7 * n ≤ 10 * (Finset.univ.filter (fun j : Fin n => 1 / (64 * (n : ℝ)) ≤ P i j)).card)
 
-/-- **Lemma 5.2(v)**: Uniform regularity `(H1)–(H3)` along the entire segment `P(t)`, `t ∈ [0, 1]`. -/
+/-- Lemma 5.2(v): Uniform regularity `(H1)–(H3)` along the entire segment `P(t)`, `t ∈ [0, 1]`. -/
 theorem lemma_5_2_v {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : Equiv.Perm (Fin m))
     (hΔ1 : 1 ≤ quadDisp π) (hΔ2 : quadDisp π ≤ 16 * ((m + 1 : ℕ) : ℤ) ^ 2)
     {d0 d : Fin (m + 1) → ℝ} (hd0 : IsSinkhornScaling (T0 m) d0)
@@ -1962,7 +1961,7 @@ theorem lemma_5_2_v {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : Equiv.Perm (Fi
     omega
   exact ⟨hpos, hsymm, hrow, hcol, hH1, hH2, hH3⟩
 
-/-- **Lemma 5.2(vi)**: Quadratic-error capacity ratio lower bound
+/-- Lemma 5.2(vi): Quadratic-error capacity ratio lower bound
 `log (cap (T(π)) / cap (T₀)) ≥ ∑_{i,j} E_{i,j} - 2^29 * Δ / (n^(2/3) * n^2)`. -/
 theorem lemma_5_2_vi {m : ℕ} (hm : N0_threshold ≤ m + 1) (π : Equiv.Perm (Fin m))
     (hΔ1 : 1 ≤ quadDisp π) (hΔ2 : quadDisp π ≤ 16 * ((m + 1 : ℕ) : ℤ) ^ 2)

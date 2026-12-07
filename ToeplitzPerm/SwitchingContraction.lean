@@ -10,20 +10,19 @@ import Mathlib.Tactic.FieldSimp
 /-!
 # Permanent Laplace Expansion, Exact Switching Identity, and Birkhoff Contraction
 
-We formalize the core algebraic and contraction machinery of Sections 6–7 with zero `sorry`
-and zero external axioms:
-* `permanent_laplace_row`, `permanent_laplace_col`: exact Laplace expansion for `Matrix.permanent`
+This file formalizes the algebraic and contraction tools of Sections 6–7 of the paper:
+* `permanent_laplace_row`, `permanent_laplace_col`: Laplace expansion for `Matrix.permanent`
   along any row or column (on `Fin (n + 1)` via `Fin.succAbove`).
 * `normCofactor`: normalized cofactor `M(Q)_{i, j} = perm(Q^{(i, j)}) / perm(Q)`.
 * `sum_mul_normCofactor_row`, `sum_mul_normCofactor_col`: `∑_j Q_{i,j} M(Q)_{i,j} = 1`.
-* `laplace_orthogonality`: exact vanishing of the first-order Sinkhorn adjustment
+* `laplace_orthogonality`: vanishing of the first-order Sinkhorn adjustment
   `∑_{i, j} (v_i + v_j) P_{i, j} (M(P)_{i, j} - 1) = 0`.
 * `exact_switching_identity` (Lemma 6.1):
   `M(Q)_{i, k} / M(Q)_{i, j} = (∑_{r ≠ i} Q_{r, j} m_r) / (∑_{r ≠ i} Q_{r, k} m_r)`.
 * `birkhoff_projective_contraction`: for any probability vectors `p, q` and positive `m`
   with `m_r ∈ [m_min, Λ * m_min]`, `⟨p, m⟩ / ⟨q, m⟩ ≤ 1 + d_TV(p, q) * (Λ - 1)`.
-* `unimodal_autocorr_gap` (Lemma 7.1 Part 1): for any symmetric unimodal vector `d ≥ d_min > 0`,
-  `β^cap(k) - β^cap(k + 1) ≥ 2 * d_min^2`.
+* `unimodal_autocorr_gap` (the first part of the proof of Lemma 7.1): for any symmetric unimodal
+  vector `d ≥ d_min > 0`, `β^cap(k) - β^cap(k + 1) ≥ 2 * d_min^2`.
 -/
 
 open Finset BigOperators Matrix Equiv
@@ -335,7 +334,7 @@ where
     simp_rw [hpt, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, hp, hq]
     ring
 
-/-- Lemma 7.1 Part 1 (Autocorrelation Gap for Symmetric Unimodal Vectors):
+/-- Autocorrelation gap for symmetric unimodal vectors (the first part of the proof of Lemma 7.1):
 For any symmetric unimodal vector `d : Fin n → ℝ` with `d i ≥ d_min ≥ 0`,
 define `R d k := ∑ i : Fin n, if h : i.1 + k < n then d i * d ⟨i.1 + k, h⟩ else 0`.
 Then for every `k` with `k + 1 < n`, `R d k - R d (k + 1) ≥ d_min^2`. -/
@@ -352,14 +351,14 @@ theorem unimodal_autocorr_gap {n : ℕ} (d : Fin n → ℝ) (d_min : ℝ)
   -- Notice R(d, k) = (n - k) * d_min^2 + 2 * d_min * ∑_{i < n-k} u_i + R(u, k),
   -- so R(d, k) - R(d, k+1) = d_min^2 + 2 * d_min * u_{n-k-1} + (R(u, k) - R(u, k+1)).
   -- And R(u, k) ≥ R(u, k+1) follows directly by writing u as a nonnegative combination of
-  -- symmetric interval indicators (or by direct layer-cake / Abel summation on symmetric shells)!
+  -- symmetric interval indicators (or by direct layer-cake / Abel summation on symmetric shells).
   set u : Fin n → ℝ := fun i => d i - d_min
   have hu_nn : ∀ i, 0 ≤ u i := fun i => sub_nonneg.mpr (hd_ge i)
   have hu_sym : ∀ i, u i = u (Fin.rev i) := fun i => by simp [u, hsym i]
   have hu_unim : ∀ i j : Fin n, i.1 ≤ j.1 → 2 * j.1 ≤ n - 1 → u i ≤ u j := fun i j h1 h2 =>
     sub_le_sub_right (hunim i j h1 h2) d_min
   -- Express u as a nonnegative combination of symmetric interval indicators I_a = {i | a ≤ i ∧ i ≤ n-1-a}
-  -- for a = 0, ..., ⌊(n-1)/2⌋ with weights w 0 = u 0 ≥ 0 and w (a+1) = u (a+1) - u a ≥ 0!
+  -- for a = 0, ..., ⌊(n-1)/2⌋ with weights w 0 = u 0 ≥ 0 and w (a+1) = u (a+1) - u a ≥ 0.
   set half := (n - 1) / 2
   let w : ℕ → ℝ := fun a =>
     if ha : a = 0 then

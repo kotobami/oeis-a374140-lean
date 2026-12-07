@@ -9,20 +9,19 @@ import Mathlib.Topology.Algebra.Monoid
 /-!
 # Existence, Uniqueness, and Persymmetry of Symmetric Sinkhorn Scalings
 
-We prove from first principles (zero `sorry`, zero custom axioms):
 1. `exists_sinkhorn_scaling`: every symmetric entrywise-positive `(m + 1) × (m + 1)` matrix `A`
    admits a symmetric Sinkhorn scaling `d : Fin (m + 1) → ℝ` (`IsSinkhornScaling A d`).
    The proof minimizes the unconstrained strictly convex potential
    `Φ(x) = (1 / 2) ∑_{i,j} A_{i,j} exp(x_i + x_j) - ∑_i x_i` on `ℝ^{m+1}` via linear coercivity
    and compactness of `[-R, R]^{m+1}`, then applies `IsLocalMin.hasDerivAt_eq_zero` to each
    coordinate.
-2. `sinkhorn_scaling_unique`: the symmetric Sinkhorn scaling is unique (purely algebraic 15-line
-   proof using `Real.add_one_lt_exp`).
-3. `sinkhorn_T0_persymmetric`: the unique Sinkhorn scaling `d0` of `T0 m` satisfies
-   `d0 i = d0 (Fin.rev i)`.
-4. Unconditional corollaries:
-   * `log_cap_ratio_ge_unconditional` (Theorem A(2) with **zero** external hypotheses!)
-   * `linear_drift_ge_unconditional` (Theorem C linear capacity drift with **zero** hypotheses!)
+2. `sinkhorn_scaling_unique`: the symmetric Sinkhorn scaling is unique (an algebraic proof using
+   `Real.add_one_lt_exp`).
+3. `sinkhorn_toeplitz_persymm`: every symmetric Sinkhorn scaling `d` of `toeplitzMatrix π`
+   (in particular the scaling `d0` of `T0 m`) satisfies `d i = d (Fin.rev i)`.
+4. Corollaries without the `HLP371` and `IsSinkhornScaling` hypotheses:
+   * `log_cap_ratio_ge_unconditional` (Theorem 1.2(b)),
+   * `linear_drift_ge_unconditional` (the linear capacity drift bound used for Theorem 1.5).
 -/
 
 open Finset BigOperators Matrix
@@ -80,7 +79,7 @@ private lemma exp_linear_coercive {α : ℝ} (hα : 0 < α) (t : ℝ) :
     have habs : 0 ≤ |2 + 2 * Real.log (α / 4)| := abs_nonneg _
     linarith
 
-/-- **Existence of Symmetric Sinkhorn Scaling** (Sinkhorn 1964, symmetric positive case):
+/-- Existence of Symmetric Sinkhorn Scaling (Sinkhorn 1964, symmetric positive case):
 Every symmetric entrywise-positive `(m + 1) × (m + 1)` matrix `A` has a symmetric Sinkhorn scaling. -/
 theorem exists_sinkhorn_scaling {m : ℕ} {A : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ}
     (hA_symm : ∀ i j, A i j = A j i) (hA_pos : ∀ i j, 0 < A i j) :
@@ -268,7 +267,7 @@ theorem exists_sinkhorn_scaling {m : ℕ} {A : Matrix (Fin (m + 1)) (Fin (m + 1)
   rw [hdiag_eq, hoff_eq]
   linarith
 
-/-- **Uniqueness of Symmetric Sinkhorn Scaling** (purely algebraic via `Real.add_one_lt_exp`):
+/-- Uniqueness of Symmetric Sinkhorn Scaling (purely algebraic via `Real.add_one_lt_exp`):
 If `d1, d2` are both symmetric Sinkhorn scalings of a symmetric entrywise-positive matrix `A`,
 then `d1 = d2`. -/
 theorem sinkhorn_scaling_unique {m : ℕ} {A : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ}
@@ -401,8 +400,8 @@ lemma toeplitzMatrix_persymm {m : ℕ} (π : Equiv.Perm (Fin m)) (i j : Fin (m +
       omega
     rw [hdist]
 
-/-- Any symmetric Sinkhorn scaling of `toeplitzMatrix π` is automatically persymmetric:
-`d i = d (Fin.rev i)`! -/
+/-- Any symmetric Sinkhorn scaling of `toeplitzMatrix π` is persymmetric:
+`d i = d (Fin.rev i)`. -/
 theorem sinkhorn_toeplitz_persymm {m : ℕ} (π : Equiv.Perm (Fin m)) {d : Fin (m + 1) → ℝ}
     (hd : IsSinkhornScaling (toeplitzMatrix π) d) :
     ∀ i : Fin (m + 1), d i = d (Fin.rev i) := by
@@ -422,16 +421,16 @@ theorem sinkhorn_toeplitz_persymm {m : ℕ} (π : Equiv.Perm (Fin m)) {d : Fin (
   intro i
   exact congrFun heq i
 
-/-- **100% Unconditional Theorem A(2) (Quantitative Capacity Lower Bound)**:
-Zero external hypotheses — no `HLP371`, no `IsSinkhornScaling` assumption! -/
+/-- Theorem 1.2(b) (quantitative capacity lower bound) without the `HLP371` and
+`IsSinkhornScaling` hypotheses. -/
 theorem log_cap_ratio_ge_unconditional {m : ℕ} (hm : 1 ≤ m) (π : Equiv.Perm (Fin m)) :
     (quadDisp π : ℝ) / (2 * (m : ℝ) ^ 2) ≤
       Real.log (cap (toeplitzMatrix π) / cap (T0 m)) := by
   obtain ⟨d, hd⟩ := exists_sinkhorn_scaling (toeplitzMatrix_symm π) (toeplitzMatrix_pos π)
   exact log_cap_ratio_ge_of_scaling hm π hd
 
-/-- **100% Unconditional Theorem C First-Order Linear Drift Lower Bound**:
-For the unique Sinkhorn scaling `d0` of `T0 m`, persymmetry holds automatically! -/
+/-- The linear drift lower bound used for Theorem 1.5, for the unique Sinkhorn scaling `d0` of
+`T0 m` (persymmetry is proved rather than assumed). -/
 theorem linear_drift_ge_unconditional {m : ℕ} (hm : 1 ≤ m) (π : Equiv.Perm (Fin m))
     {d0 : Fin (m + 1) → ℝ} (hd0 : IsSinkhornScaling (T0 m) d0) :
     (quadDisp π : ℝ) / (2 * (m : ℝ) ^ 2) ≤

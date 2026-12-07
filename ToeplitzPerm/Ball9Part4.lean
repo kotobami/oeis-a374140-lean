@@ -1,7 +1,7 @@
 import ToeplitzPerm.SmallCasesExt
 
 /-! In-kernel Ryser checks for `n = 9`: blocks 36–44 of the Δ-ball `2Δ ≤ 37`
-(block size 60; 3047 permutations in total). Zero `native_decide`. -/
+(block size 60; 3047 permutations in total). -/
 
 namespace ToeplitzPerm
 

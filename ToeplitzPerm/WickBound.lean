@@ -6,21 +6,20 @@ import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 
 /-!
-# Complete From-Scratch Proof of Theorem B: Wick–AM–GM, Trace Norm, and Unconditional Global Elimination
+# Theorem 1.4: Wick–AM–GM Bound, Trace Norm, and Global Regime Elimination
 
-We prove all three parts of Theorem B completely from first principles (zero `sorry`, zero custom
-axioms, zero external hypotheses):
-1. **Theorem B(1) (`wick_amgm_bound`)**: for every real symmetric doubly stochastic matrix `P`
+We prove the three parts of Theorem 1.4 without external hypotheses:
+1. Theorem 1.4(a) (`wick_amgm_bound`): for every real symmetric doubly stochastic matrix `P`
    with spectral decomposition `P = U diag(λ) Uᵀ` (`λ_{k₀} = 1`, `|λ_k| < 1` for `k ≠ k₀`),
    `P.permanent ≤ (n! / n^n) * ∏_{k ≠ k₀} (1 - |λ_k|)⁻¹`.
-   Proved without measure-theoretic probability via the exact Marcus–Newman multi-index identity,
-   finite root-of-unity averaging, elementary AM–GM, and 1D Gamma-integral induction!
-2. **Theorem B(2) (`perm_P0_le_exp8`)**: for all `n = m + 1 ≥ 24`, the Sinkhorn scaling `P₀` of
+   The proof avoids measure-theoretic probability: it uses the Marcus–Newman multi-index identity,
+   finite root-of-unity averaging, AM–GM, and induction with one-dimensional Gamma integrals.
+2. Theorem 1.4(b) (`perm_P0_le_exp8`): for all `n = m + 1 ≥ 24`, the Sinkhorn scaling `P₀` of
    `T₀` satisfies `∑_{k ≠ k₀} |λ_k| ≤ 1 + 24 / n` and hence
    `P₀.permanent ≤ Real.exp 8 * (n! / n^n)`.
-3. **Theorem B(3) (`global_regime_elimination_unconditional`)**: for EVERY `n = m + 1 ≥ 24` and
-   EVERY `π : Equiv.Perm (Fin m)` with `16 * (m + 1)^2 < quadDisp π`,
-   `(T0 m).permanent < (toeplitzMatrix π).permanent` — **100% unconditional!**
+3. Theorem 1.4(c) (`global_regime_elimination_unconditional`): for every `n = m + 1 ≥ 24` and
+   every `π : Equiv.Perm (Fin m)` with `16 * (m + 1)^2 < quadDisp π`,
+   `(T0 m).permanent < (toeplitzMatrix π).permanent`.
 -/
 
 open Finset BigOperators Matrix MeasureTheory Set
@@ -143,7 +142,7 @@ private lemma card_perm_comp_eq {n : ℕ} (f g : Fin n → Fin n) :
 def fiberSum {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (α : Fin n → ℕ) : ℝ :=
   ∑ f ∈ Finset.univ.filter (fun f : Fin n → Fin n => cntVec f = α), ∏ i : Fin n, A i (f i)
 
-/-- **Exact Marcus–Newman Identity**:
+/-- Exact Marcus–Newman Identity:
 `(A * Bᵀ).permanent = ∑ α ∈ allCntVecs n, (∏ k, (α k)!) * fiberSum A α * fiberSum B α`. -/
 theorem perm_mul_transpose_eq_sum_cnt {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) :
     (A * Bᵀ).permanent =
@@ -236,8 +235,8 @@ private lemma card_cntVec_fiber_mul_fact {n : ℕ} {α : Fin n → ℕ} (hα : �
     exact_mod_cast hsum
   simpa [Nat.cast_mul, Nat.cast_prod] using hR
 
-/-- **Step A (Sign-Flip Dominance)**:
-If `B i k = s k * A i k` with `s k ∈ {-1, 1}`, then `(A * Bᵀ).permanent ≤ (A * Aᵀ).permanent`! -/
+/-- Step A (sign-flip dominance):
+if `B i k = s k * A i k` with `s k ∈ {-1, 1}`, then `(A * Bᵀ).permanent ≤ (A * Aᵀ).permanent`. -/
 theorem perm_le_perm_abs_sign {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (s : Fin n → ℝ)
     (hs : ∀ k, s k = 1 ∨ s k = -1) :
     (A * (Matrix.of fun i k => s k * A i k)ᵀ).permanent ≤ (A * Aᵀ).permanent := by
@@ -502,9 +501,9 @@ private lemma iterExpInt_le_of_poly {k : ℕ} {ι₁ ι₂ : Type*}
   simp only [Sum.elim_inl, Sum.elim_inr, neg_mul, Finset.sum_neg_distrib] at hnn
   linarith
 
-/-! ### 3. Theorem B(1): Wick–AM–GM Upper Bound -/
+/-! ### 3. Theorem 1.4(a): Wick–AM–GM Upper Bound -/
 
-/-- **Theorem B(1) (Wick–AM–GM Spectral Permanent Upper Bound, 100% from scratch)**:
+/-- Theorem 1.4(a) (Wick–AM–GM spectral upper bound for the permanent):
 Let `P : Matrix (Fin n) (Fin n) ℝ` (`n ≥ 1`) be real symmetric with orthonormal eigenvector matrix
 `U` (`∑ i, U i a * U i b = δ_{a,b}`) and eigenvalues `lam : Fin n → ℝ` such that `P = U diag(lam) Uᵀ`,
 `|lam k0| = 1`, and `|lam k| < 1` for all `k ≠ k0`. Then
@@ -816,18 +815,18 @@ theorem wick_amgm_bound {n : ℕ} (hn : 1 ≤ n) (P U : Matrix (Fin n) (Fin n) �
         rw [Finset.prod_congr rfl hconst, Finset.prod_const, mul_pow]; rfl
       rw [hfiber]; ring
     rwa [← hrhs_exp]
-  -- Step C: Integrate pointwise inequality with iterExpInt n!
+  -- Step C: integrate the pointwise inequality with `iterExpInt_le_of_poly`.
   have hint_le := iterExpInt_le_of_poly
     (allCntVecs n) (fun α => fiberSum A α ^ 2) (fun α => α)
     (Finset.univ : Finset (Fin n → Fin n))
     (fun f => (1 : ℝ) / (n : ℝ) ^ n * ∏ k : Fin n, |lam k| ^ (cntVec f k))
     cntVec hpointwise
-  -- LHS equals (A * Aᵀ).permanent!
+  -- The left-hand side equals (A * Aᵀ).permanent.
   have hlhs_eq : (∑ α ∈ allCntVecs n, (fiberSum A α ^ 2) * ∏ k : Fin n, ((α k).factorial : ℝ)) =
       (A * Aᵀ).permanent := by
     rw [perm_mul_transpose_eq_sum_cnt A A]
     apply Finset.sum_congr rfl; intro α _; ring
-  -- RHS equals (n! / n^n) * ∑ α ∈ allCntVecs n, ∏ k, |lam k| ^ (α k)!
+  -- The right-hand side equals (n! / n^n) * ∑ α ∈ allCntVecs n, ∏ k, |lam k| ^ (α k).
   have hrhs_eq : (∑ f : Fin n → Fin n,
         ((1 : ℝ) / (n : ℝ) ^ n * ∏ k : Fin n, |lam k| ^ (cntVec f k)) *
         ∏ k : Fin n, ((cntVec f k).factorial : ℝ)) =
@@ -943,9 +942,9 @@ theorem wick_amgm_bound {n : ℕ} (hn : 1 ≤ n) (P U : Matrix (Fin n) (Fin n) �
   rw [hlhs_eq, hrhs_eq] at hint_le
   exact le_trans hstepA (le_trans hint_le (mul_le_mul_of_nonneg_left hgeom_le (by positivity)))
 
-/-! ### 4. Theorem B(2): Trace-Norm Bound & `perm(P_0) ≤ exp 8 * (n! / n^n)` -/
+/-! ### 4. Theorem 1.4(b): Trace-Norm Bound & `perm(P_0) ≤ exp 8 * (n! / n^n)` -/
 
-/-- **Theorem B(2) (`perm_P0_le_exp8`, 100% from scratch)**:
+/-- Theorem 1.4(b) (`perm_P0_le_exp8`):
 For every `m ≥ 23` (`n = m + 1 ≥ 24`) and the symmetric Sinkhorn scaling `d0` of `T0 m`,
 `(scaledMatrix (T0 m) d0).permanent ≤ Real.exp 8 * ((m + 1)! / (m + 1)^(m + 1))`. -/
 theorem perm_P0_le_exp8 {m : ℕ} (hm : 23 ≤ m) {d0 : Fin (m + 1) → ℝ}
@@ -1019,14 +1018,14 @@ theorem perm_P0_le_exp8 {m : ℕ} (hm : 23 ≤ m) {d0 : Fin (m + 1) → ℝ}
         _ = ∑ j : Fin n, U j k := by simp_rw [hP0_col, one_mul]
     have h2 : (lam k - 1) * (∑ i : Fin n, U i k) = 0 := by linarith
     exact (mul_eq_zero.mp h2).resolve_left (sub_ne_zero.mpr hk)
-  -- Every eigenvector with ∑_i U i k = 0 satisfies |lam k| ≤ 125 / 128 < 1!
+  -- Every eigenvector with ∑_i U i k = 0 satisfies |lam k| ≤ 125 / 128 < 1.
   have heig_dob : ∀ k : Fin n, ∑ i : Fin n, U i k = 0 → |lam k| ≤ 125 / 128 := by
     intro k hzero
     have hne : ∃ i, U i k ≠ 0 := by
       by_contra hall; push Not at hall
       have h1 := hU_orth k k; simp [hall] at h1
     exact eigval_abs_le_dobrushin hdob hne hzero (hmulVec_u k)
-  -- Parseval on the constant vector 1: ∑_k (∑_i U i k)^2 = n > 0, so SOME k0 has ∑_i U i k0 ≠ 0!
+  -- Parseval on the constant vector 1: ∑_k (∑_i U i k)^2 = n > 0, so some k0 has ∑_i U i k0 ≠ 0.
   have hparseval_one : ∑ k : Fin n, (∑ i : Fin n, U i k) ^ 2 = (n : ℝ) := by
     calc ∑ k : Fin n, (∑ i : Fin n, U i k) ^ 2
         = ∑ k : Fin n, ∑ i : Fin n, ∑ j : Fin n, U i k * U j k := by
@@ -1046,7 +1045,7 @@ theorem perm_P0_le_exp8 {m : ℕ} (hm : 23 ≤ m) {d0 : Fin (m + 1) → ℝ}
     have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast Nat.succ_pos m
     linarith
   rcases hex_k0 with ⟨k0, hk0⟩
-  -- For every k ≠ k0, lam k ≠ 1! (Otherwise a linear combination of u_k and u_{k0} is ⊥ 1 with eigenvalue 1!)
+  -- For every k ≠ k0, lam k ≠ 1 (otherwise a linear combination of u_k and u_{k0} is ⊥ 1 with eigenvalue 1).
   have hne_k0_orth : ∀ k : Fin n, k ≠ k0 → ∑ i : Fin n, U i k = 0 := by
     intro k hk
     by_contra hsum_ne
@@ -1107,7 +1106,7 @@ theorem perm_P0_le_exp8 {m : ℕ} (hm : 23 ≤ m) {d0 : Fin (m + 1) → ℝ}
     have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast Nat.succ_pos m
     rw [heq, div_pow, hsum0_sq]
     field_simp [ne_of_gt hn_pos]
-  -- Now prove the trace-norm bound ∑_{k ≠ k0} |lam k| ≤ 1 + 24 / n via Q = D0 A0 D0!
+  -- Now prove the trace-norm bound ∑_{k ≠ k0} |lam k| ≤ 1 + 24 / n via Q = D0 A0 D0.
   let Q : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j => d0 i * (natDist i.1 j.1 : ℝ) * d0 j
   have hQ_symm : ∀ i j, Q i j = Q j i := fun i j => by
     dsimp [Q]; rw [natDist_comm]; ring
@@ -1158,7 +1157,7 @@ theorem perm_P0_le_exp8 {m : ℕ} (hm : 23 ≤ m) {d0 : Fin (m + 1) → ℝ}
     apply Finset.sum_congr rfl; intro i _
     rw [Finset.mul_sum, Finset.mul_sum]
     apply Finset.sum_congr rfl; intro j _; ring
-  -- Sylvester inertia (10 lines!): at most ONE r has μ r > 0!
+  -- Sylvester inertia: at most one r has μ r > 0.
   have hQ_cnd : ∀ x : Fin n → ℝ, ∑ i : Fin n, d0 i * x i = 0 →
       ∑ i : Fin n, ∑ j : Fin n, x i * Q i j * x j ≤ 0 := by
     intro x hx
@@ -1225,7 +1224,7 @@ theorem perm_P0_le_exp8 {m : ℕ} (hm : 23 ≤ m) {d0 : Fin (m + 1) → ℝ}
       _ = (8 / (n : ℝ)) * ∑ i : Fin n, d0 i := (Finset.mul_sum _ _ _).symm
       _ ≤ (8 / (n : ℝ)) * 2 := mul_le_mul_of_nonneg_left hd_sum (by positivity)
       _ = 16 / (n : ℝ) := by ring
-  -- Evaluate u0ᵀ Q u0 = 1 - (1 / n) * ∑ d0_i^2 > 0, so SOME r0 has μ r0 > 0!
+  -- Evaluate u0ᵀ Q u0 = 1 - (1 / n) * ∑ d0_i^2 > 0, so some r0 has μ r0 > 0.
   have hu0_Q : ∑ r : Fin n, μ r * (∑ i : Fin n, U i k0 * W i r) ^ 2 =
       1 - (1 / (n : ℝ)) * ∑ i : Fin n, d0 i ^ 2 := by
     rw [← hQ_quad (U · k0)]
@@ -1329,7 +1328,7 @@ theorem perm_P0_le_exp8 {m : ℕ} (hm : 23 ≤ m) {d0 : Fin (m + 1) → ℝ}
       simp_rw [h1, Finset.sum_add_distrib]
       congr 1; simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
     linarith
-  -- Parseval on w_{r0} in basis U: ∑_{k ≠ k0} ⟨u_k, w_{r0}⟩^2 = 1 - ⟨u_{k0}, w_{r0}⟩^2 ≤ (1/n) ∑ d0_i^2!
+  -- Parseval on w_{r0} in basis U: ∑_{k ≠ k0} ⟨u_k, w_{r0}⟩^2 = 1 - ⟨u_{k0}, w_{r0}⟩^2 ≤ (1/n) ∑ d0_i^2.
   have hproj_bound : ∑ k ∈ Finset.univ.erase k0, (∑ i : Fin n, U i k * W i r0) ^ 2 ≤
       (1 / (n : ℝ)) * ∑ i : Fin n, d0 i ^ 2 := by
     have hpars : ∑ k : Fin n, (∑ i : Fin n, U i k * W i r0) ^ 2 = 1 := by
@@ -1370,7 +1369,7 @@ theorem perm_P0_le_exp8 {m : ℕ} (hm : 23 ≤ m) {d0 : Fin (m + 1) → ℝ}
       _ = ∑ i : Fin n, d0 i ^ 2 := by
           apply Finset.sum_congr rfl; intro i _; rw [hP0_decomp]
           dsimp [Q]; simp [natDist_self]
-  -- Pointwise |lam k| ≤ 2 * a_k - lam k where a_k = μ r0 * ⟨u_k, w_{r0}⟩^2 + ∑_i d0_i^2 (U i k)^2!
+  -- Pointwise |lam k| ≤ 2 * a_k - lam k where a_k = μ r0 * ⟨u_k, w_{r0}⟩^2 + ∑_i d0_i^2 (U i k)^2.
   have htr_norm : ∑ k ∈ Finset.univ.erase k0, |lam k| ≤ 1 + 24 / (n : ℝ) := by
     have hlam_abs_le : ∀ k : Fin n,
         |lam k| ≤ 2 * (μ r0 * (∑ i : Fin n, U i k * W i r0) ^ 2 +
@@ -1463,7 +1462,7 @@ theorem perm_P0_le_exp8 {m : ℕ} (hm : 23 ≤ m) {d0 : Fin (m + 1) → ℝ}
             mul_le_mul hcoef_le hsum_d0_sq (Finset.sum_nonneg (fun _ _ => sq_nonneg _)) (by norm_num)
         _ = 24 / (n : ℝ) := by ring
     linarith
-  -- Combine wick_amgm_bound + prod_inv_one_sub_le_exp8!
+  -- Combine wick_amgm_bound and prod_inv_one_sub_le_exp8.
   have hwick := wick_amgm_bound (Nat.succ_pos m) P0 U lam k0 hU_orth hP0_spec
     (by simp [hk0]) (fun k hk => lt_of_le_of_lt (hlam_dob k (Finset.mem_erase.mpr ⟨hk, Finset.mem_univ k⟩)) (by norm_num))
   let lam' : Fin m → ℝ := fun j => lam (k0.succAbove j)
@@ -1501,15 +1500,14 @@ theorem perm_P0_le_exp8 {m : ℕ} (hm : 23 ≤ m) {d0 : Fin (m + 1) → ℝ}
         mul_le_mul_of_nonneg_left hexp8 hfac_nn
     _ = Real.exp 8 * ((Nat.factorial n : ℝ) / (n : ℝ) ^ n) := by ring
 
-/-! ### 5. 100% Unconditional Theorem B(3): Global Regime Elimination -/
+/-! ### 5. Theorem 1.4(c): Global Regime Elimination -/
 
-/-- **100% UNCONDITIONAL Theorem B(3) (Global Regime Elimination for OEIS A374140)**:
-For EVERY integer `m ≥ 23` (matrix size `n = m + 1 ≥ 24`) and EVERY permutation
+/-- Theorem 1.4(c) (global regime elimination for OEIS A374140):
+for every integer `m ≥ 23` (matrix size `n = m + 1 ≥ 24`) and every permutation
 `π : Equiv.Perm (Fin m)` with quadratic displacement `16 * (m + 1)^2 < quadDisp π`,
 `(T0 m).permanent < (toeplitzMatrix π).permanent`.
-
-Proved with **ZERO** `sorry`, **ZERO** custom axioms, and **ZERO** external `Prop` hypotheses
-(discharging `HLP371`, `IsSinkhornScaling`, `EgorychevFalikman`, and `perm_P0_le_exp8` internally)! -/
+The hypotheses `HLP371`, `IsSinkhornScaling`, `EgorychevFalikman`, and `perm_P0_le_exp8` used in
+earlier files are discharged here. -/
 theorem global_regime_elimination_unconditional {m : ℕ} (hm : 23 ≤ m) (π : Equiv.Perm (Fin m))
     (hDelta : 16 * ((m + 1 : ℕ) : ℤ) ^ 2 < quadDisp π) :
     (T0 m).permanent < (toeplitzMatrix π).permanent := by

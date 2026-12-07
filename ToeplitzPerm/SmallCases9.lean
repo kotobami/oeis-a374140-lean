@@ -9,10 +9,9 @@ import ToeplitzPerm.Ball9Part5
 /-!
 # In-Kernel Verification of OEIS A374140 for `n = 9`
 
-Same method as `SmallCases.lean` (analytic Δ-ball elimination via Theorem A(2) + Gurvits,
-then exact in-kernel Ryser permanents for every permutation inside the ball), with
+Same method as `SmallCases.lean`: analytic Δ-ball elimination via Theorem 1.2(b) and Gurvits'
+inequality, then exact in-kernel Ryser permanents for every permutation inside the ball, with
 `n`-specialized allocation-free Ryser evaluators and balanced block splitting.
-Zero `sorry`, zero `native_decide`, axioms `[propext, Classical.choice, Quot.sound]` only.
 -/
 
 open Finset BigOperators Matrix
@@ -87,7 +86,7 @@ theorem ball9_all : (permsInBall 8 37).all (ryser9LeCheck 6490667261) = true := 
   · exact ball9_block_50
 
 set_option maxHeartbeats 4000000 in
-/-- **In-kernel proof of `OEIS_A374140_At 9`** (zero `native_decide`, zero `sorry`). -/
+/-- `OEIS_A374140_At 9`, checked in the kernel. -/
 theorem oeis_a374140_at_9 : OEIS_A374140_At 9 := by
   let dq : Fin 9 → ℝ := ![135749/1000000, 170501/1000000, 212241/1000000, 251260/1000000, 268192/1000000, 251260/1000000, 212241/1000000, 170501/1000000, 135749/1000000]
   refine oeis_at_of_ballCheck_gen (m := 8) (by omega) 37 dq ?_ ?_ ?_ ?_ ?_ (ryser9LeCheck 6490667261)

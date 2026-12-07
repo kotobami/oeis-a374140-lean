@@ -1,7 +1,7 @@
 import ToeplitzPerm.SmallCasesExt11
 
 /-! In-kernel Ryser checks for `n = 11` (Δ-ball `2Δ ≤ 62`, length-4 prefixes, file 19 of 24).
-Chunks with more than 8 permutations are split into sub-blocks. Zero `native_decide`. -/
+Chunks with more than 8 permutations are split into sub-blocks. -/
 
 namespace ToeplitzPerm
 
