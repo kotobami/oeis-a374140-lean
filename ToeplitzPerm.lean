@@ -13,3 +13,13 @@ import ToeplitzPerm.SmallCases
 import ToeplitzPerm.SinkhornPerturbation
 import ToeplitzPerm.CofactorContraction
 import ToeplitzPerm.AsymptoticTheoremC
+import ToeplitzPerm.SmallCasesExt
+import ToeplitzPerm.SmallCases9
+import ToeplitzPerm.SmallCases10
+import ToeplitzPerm.SmallCasesUpTo10
+import ToeplitzPerm.PolarizationConjecture
+import ToeplitzPerm.PolarizationReduction
+import ToeplitzPerm.Q1Reduction
+import ToeplitzPerm.SmallCasesExt11
+import ToeplitzPerm.SmallCases11
+import ToeplitzPerm.SmallCasesUpTo11

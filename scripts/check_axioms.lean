@@ -45,3 +45,30 @@ import ToeplitzPerm
 -- 6. Obstructions
 #print axioms ToeplitzPerm.Obstructions.adjacent_swap_counterexample_distinct_n4
 #print axioms ToeplitzPerm.Obstructions.diag_bound_necessary_n5
+
+-- 7. Extension (2026-11-28 v2): in-kernel verification for n = 9, 10 and the combined proven range
+#print axioms ToeplitzPerm.ryser9LeCheck_sound
+#print axioms ToeplitzPerm.ryser10LeCheck_sound
+#print axioms ToeplitzPerm.all_of_chunks
+#print axioms ToeplitzPerm.T0Nat_perm_9
+#print axioms ToeplitzPerm.T0Nat_perm_10
+#print axioms ToeplitzPerm.oeis_a374140_at_9
+#print axioms ToeplitzPerm.oeis_a374140_at_10
+#print axioms ToeplitzPerm.oeis_a374140_small_n_le_10
+#print axioms ToeplitzPerm.oeis_a374140_proven_range
+#print axioms ToeplitzPerm.oeis_a374140_conjecture_of_middle
+#print axioms ToeplitzPerm.toepOfDiag_sortedDiag
+
+-- 8. Reductions of the full conjecture to rearrangement hypotheses (added 2026-11-30)
+#print axioms ToeplitzPerm.oeis_a374140_at_of_polarization
+#print axioms ToeplitzPerm.oeis_a374140_conjecture_of_polarization
+#print axioms ToeplitzPerm.oeis_a374140_at_of_q1
+#print axioms ToeplitzPerm.oeis_a374140_conjecture_of_q1
+
+-- 9. Extension (2026-12-01): in-kernel verification for n = 11 and the updated proven range
+#print axioms ToeplitzPerm.ryser11LeCheck_sound
+#print axioms ToeplitzPerm.T0Nat_perm_11
+#print axioms ToeplitzPerm.oeis_a374140_at_11
+#print axioms ToeplitzPerm.oeis_a374140_small_n_le_11
+#print axioms ToeplitzPerm.oeis_a374140_proven_range_11
+#print axioms ToeplitzPerm.oeis_a374140_conjecture_of_middle_12
