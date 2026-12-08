@@ -38,6 +38,10 @@ The kernel checks for $n=10$ and $n=11$ need a lot of memory. On a 16 GB machine
 
 The earlier version covering $n\le 8$ was independently rebuilt in a separate macOS arm64 environment. The current version covering $n\le 11$ has so far been built and audited on one macOS arm64 machine.
 
+## License
+
+The Lean code and the scripts in this repository are released under the Apache License 2.0 (see [`LICENSE`](LICENSE)). The paper in [`paper/`](paper/) is not covered by this license.
+
 ## 日本語
 
-OEIS A374140 の部分解です。1×1〜11×11と、サイズが $2^{66}$ 以上のすべての行列について、指定された帯を小さい順に並べた場合にパーマネントが最小となることをLean 4で検証しました。残る範囲（12 以上 $2^{66}$ 未満）については、全サイズの予想が一つの補題（`Q1PolarizationConjecture`）から従うことまでをLeanで証明しています。その補題自体は未証明です。論文の原稿は [`paper/`](paper/) にあります。
+OEIS A374140 の部分解です。1×1〜11×11と、サイズが $2^{66}$ 以上のすべての行列について、指定された帯を小さい順に並べた場合にパーマネントが最小となることをLean 4で検証しました。残る範囲（12 以上 $2^{66}$ 未満）については、全サイズの予想が一つの補題（`Q1PolarizationConjecture`）から従うことまでをLeanで証明しています。その補題自体は未証明です。論文の原稿は [`paper/`](paper/) にあります。Lean のコードとスクリプトは Apache License 2.0 で公開しています（`paper/` の論文は対象外です）。
